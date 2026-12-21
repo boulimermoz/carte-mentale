@@ -156,7 +156,7 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
       <dt>Tirer le +</dt><dd>crée une nouvelle bulle</dd>
       <dt>+ vers une bulle</dt><dd>raccorde les deux bulles ; le message qui suit permet d’inverser, d’insérer entre deux niveaux ou de mettre en pointillés</dd>
       <dt>Double-clic</dt><dd>déplie la bulle et ouvre sa fiche</dd>
-      <dt>Pastille</dt><dd>replie ou déplie ; le nombre indique les bulles cachées</dd>
+      <dt>Pastille</dt><dd>replie ou déplie ; le nombre indique les bulles cachées. La carte se range d’elle-même</dd>
       <dt>Trait « fait suite à »</dt><dd>clic sur un trait, puis « fait suite à » : la bulle devient l’étape suivante de la ligne. Replier une étape cache ses détails, la ligne continue</dd>
       <dt>Glisser une bulle</dt><dd>la déplace avec sa branche ; sur une autre bulle, la range dessous</dd>
       <dt>Glisser le fond</dt><dd>déplace la vue ; la molette ou deux doigts zooment</dd>
@@ -331,7 +331,7 @@ function ajoute(p,dx,dy,t=""){const id=uid();avant();D.nodes[id]={id,p,t,dx,dy};
 function enfantAuto(p){const k=kids(p),der=k[k.length-1],n=N(p),cote=der?Math.sign(der.dx)||1:n.p?Math.sign(n.dx)||1:1;ajoute(p,cote*Math.max(240,der?Math.abs(der.dx):0),der?der.dy+85:0)}
 function apres(){if(D.auto){rendu();aligne()}rendu();if(ouvert)fiche();sauve()}
 function supprime(id){if(!id||id===D.racine)return;avant();const l=branche(id),p=N(id).p;l.forEach(i=>delete D.nodes[i]);D.liens=D.liens.filter(x=>!l.includes(x[0])&&!l.includes(x[1]));sel=p;if(l.includes(D.focus))D.focus=null;apres();avis(l.length>1?`Branche supprimée (${l.length} bulles).`:"Bulle supprimée.","Annuler",annule,l.length>1?[["Garder les sous-bulles",()=>{annule();retireSeule(id)}]]:[])}
-function plie(id,v){if(!kids(id).length)return;const n=N(id);n.f=v===undefined?!n.f:v;if(!n.f&&!D.auto){rendu();chevauche(id)}if(!D.auto&&kids(id).some(k=>k.suite)){rendu();recale(id)}apres()}
+function plie(id,v){if(!kids(id).length)return;const n=N(id);n.f=v===undefined?!n.f:v;if(!D.auto){rendu();aligne()}apres()}
 /* l’étape suivante se place juste après les détails visibles de l’étape */
 function recale(id){const su=kids(id).find(k=>k.suite);if(!su)return;const a=pos.get(id),s=Math.sign(su.dx)||cote(id)||1,sb=new Set(branche(su.id));let R=els.get(id).offsetWidth/2;
   for(const j of branche(id)){if(j===id||sb.has(j)||!vis.has(j))continue;R=Math.max(R,s*(pos.get(j).x-a.x)+els.get(j).offsetWidth/2)}su.dx=s*(R+64+els.get(su.id).offsetWidth/2);su.dy=0;index()}
@@ -540,8 +540,8 @@ if(+memo.largeur)$("fiche").style.width=Math.min(+memo.largeur,innerWidth*.65)+"
 let tAvis;function avis(t,b,fn,plus=[]){const a=$("avis"),s=document.createElement("span");s.textContent=t;a.replaceChildren(s);a.classList.toggle("long",t.length>110);for(const[l,f]of b?[...plus,[b,fn]]:[]){const x=document.createElement("button");x.textContent=l;x.onclick=()=>{a.style.display="none";f()};a.append(x)}a.style.display="flex";clearTimeout(tAvis);tAvis=setTimeout(()=>a.style.display="none",plus.length?14000:b?7000:3500)}
 $("annuler").onclick=()=>retour(passe,futur);$("retablir").onclick=()=>retour(futur,passe);$("ranger").onclick=range;$("libre").onclick=bulleLibre;
 $("auto").onclick=()=>{avant();D.auto=!D.auto;apres();if(D.auto)cadre()};
-const tous=v=>{for(const i of branche(D.focus||D.racine))if(kids(i).length)N(i).f=v;apres();cadre()};
-$("toutPlier").onclick=()=>tous(true);$("toutDeplier").onclick=()=>{tous(false);if(!D.auto)chevauche(D.focus||D.racine)};
+const tous=v=>{for(const i of branche(D.focus||D.racine))if(kids(i).length)N(i).f=v;if(!D.auto){rendu();aligne()}apres();cadre()};
+$("toutPlier").onclick=()=>tous(true);$("toutDeplier").onclick=()=>tous(false);
 $("filtre").onchange=e=>{filtre=e.target.value;rendu()};
 $("zp").onclick=()=>zoome(1.25);$("zm").onclick=()=>zoome(.8);$("zt").onclick=()=>{cadre();sauve()};
 $("voirAide").onclick=()=>{const a=$("aide");a.hidden=!a.hidden};$("okAide").onclick=()=>{$("aide").hidden=true;memo.aide=1};if(memo.aide)$("aide").hidden=true;
