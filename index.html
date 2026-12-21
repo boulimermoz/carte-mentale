@@ -146,7 +146,7 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
 <div id="corps">
   <div id="scene">
     <div id="monde"><svg id="traits"></svg><div id="mots"></div></div>
-    <div id="outils"><button data-o="fiche">Ouvrir la fiche</button><button data-o="doc">Lien Google Doc</button><button data-o="isoler">Isoler la branche</button><button data-o="inserer" title="Crée une bulle entre celle-ci et la précédente">Insérer avant</button><button data-o="nom">Renommer</button><button data-o="suppr">Supprimer</button></div>
+    <div id="outils"><button data-o="fiche">Ouvrir la fiche</button><button data-o="interroger" title="Prépare la question « De quoi parles-tu ? » avec la place et les liens de la bulle, puis ouvre NotebookLM">Interroger</button><button data-o="doc">Lien Google Doc</button><button data-o="isoler">Isoler la branche</button><button data-o="inserer" title="Crée une bulle entre celle-ci et la précédente">Insérer avant</button><button data-o="nom">Renommer</button><button data-o="suppr">Supprimer</button></div>
     <div id="doc" role="dialog" aria-label="Lien Google Doc"><div class="tete"><h2>Lien Google Doc</h2><button id="docX" aria-label="Fermer">×</button></div><div class="zdoc"></div></div>
     <div id="trait" role="dialog" aria-label="Nommer ce trait"><div class="tete"><h2>Nommer ce trait</h2><button id="traitX" aria-label="Fermer">×</button></div><p class="phrase" id="tPhrase"></p><div class="puces" id="tMots"></div><input class="champ" id="tLibre" maxlength="60" placeholder="Ou écrivez vos propres mots" aria-label="Mots du trait" autocomplete="off"><div class="bas"><button id="tSens">Inverser le sens</button><button id="tVide">Effacer les mots</button><button id="tCoupe" class="rouge">Supprimer le trait</button></div></div>
     <nav id="fil"></nav>
@@ -156,6 +156,7 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
       <dt>Tirer le +</dt><dd>crée une nouvelle bulle</dd>
       <dt>+ vers une bulle</dt><dd>raccorde les deux bulles ; le message qui suit permet d’inverser, d’insérer entre deux niveaux ou de mettre en pointillés</dd>
       <dt>Double-clic</dt><dd>déplie la bulle et ouvre sa fiche</dd>
+      <dt>Interroger</dt><dd>prépare la question « De quoi parles-tu ? » avec la place de la bulle, ses chiffres et ses liens, la copie, puis ouvre votre carnet NotebookLM : il reste à coller</dd>
       <dt>Pastille</dt><dd>replie ou déplie ; le nombre indique les bulles cachées. La carte se range d’elle-même</dd>
       <dt>Trait « fait suite à »</dt><dd>clic sur un trait, puis « fait suite à » : la bulle devient l’étape suivante de la ligne. Replier une étape cache ses détails, la ligne continue</dd>
       <dt>Glisser une bulle</dt><dd>la déplace avec sa branche ; sur une autre bulle, la range dessous</dd>
@@ -446,7 +447,7 @@ function lache(e,annule){
 scene.addEventListener("pointerup",e=>lache(e,false));scene.addEventListener("pointercancel",e=>lache(e,true));
 scene.addEventListener("wheel",e=>{if(e.target.closest("#aide,#doc,#trait"))return;e.preventDefault();const r=scene.getBoundingClientRect();zoome(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0016),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 monde.addEventListener("click",e=>{const g=e.target.closest(".gdoc");if(g){if(e.detail<2)ouvreDoc(N(g.closest(".bulle").dataset.id).gdoc);return}const p=e.target.closest(".pli");if(p){const id=p.parentElement.dataset.id;sel=id;plie(id)}});
-$("outils").addEventListener("click",e=>{const o=e.target.dataset.o;if(o==="fiche")ouvreFiche();if(o==="doc"){if(docDe===sel)fermeDoc();else montreDoc(sel)}if(o==="isoler")isole(sel);if(o==="nom")edite(sel);if(o==="inserer")insereAvant(sel);if(o==="suppr")supprime(sel)});
+$("outils").addEventListener("click",e=>{const o=e.target.dataset.o;if(o==="fiche")ouvreFiche();if(o==="interroger")interroge(sel);if(o==="doc"){if(docDe===sel)fermeDoc();else montreDoc(sel)}if(o==="isoler")isole(sel);if(o==="nom")edite(sel);if(o==="inserer")insereAvant(sel);if(o==="suppr")supprime(sel)});
 
 /* ---------- clavier ---------- */
 addEventListener("keydown",e=>{
@@ -537,6 +538,38 @@ $("poignee").addEventListener("pointerdown",e=>{const p=e.currentTarget;p.setPoi
 if(+memo.largeur)$("fiche").style.width=Math.min(+memo.largeur,innerWidth*.65)+"px";
 
 /* ---------- barre du haut ---------- */
+/* ---------- Interroger : une question sur la bulle et ses liens, pour NotebookLM ---------- */
+function question(id){const n=N(id),t=x=>"« "+(x.t||"Sans nom")+" »",v=valeur(id),L=[],ch=[];
+  for(let x=n;x;x=x.p?N(x.p):null)ch.unshift((x.p?x.suite?" → ":" › ":"")+(x.t||"Sans nom"));
+  L.push(`Mes sources décrivent la carte mentale « ${D.titre||"Commande publique"} » : la commande publique rangée en bulles reliées entre elles. Le document « … carte mentale — pour NotebookLM » en donne le plan complet et les calculs ; chaque bulle a aussi son propre Google Doc, du même nom que la bulle.`);
+  L.push(`Je suis la bulle ${t(n)}${v!=null?", qui pèse "+fmt(v)+" par an":""}.`);
+  L.push("Ma place dans la carte (› : fait partie de, → : étape suivante sur la même ligne) : "+ch.join("")+".");
+  if(n.p&&N(n.p)){const p=N(n.p),vp=valeur(p.id);
+    if(n.suite)L.push(`Je fais suite à ${t(p)} : je suis l’étape suivante sur la même ligne, je ne m’additionne pas avec elle.`);
+    else if(n.rs)L.push(`${t(p)} ${n.r} ${t(n)}.`);
+    else L.push(`${t(n)} ${n.r||"fait partie de"} ${t(p)}${horsSomme(p,n)?" (je ne compte pas dans son total)":v!=null&&vp?` et en représente ${(Math.round(v/vp*1000)/10).toLocaleString("fr-FR")} %`:""}.`);
+    if(!n.suite){const vo=kids(p.id).filter(k=>k.id!==id&&!k.suite);if(vo.length)L.push("À côté de moi, au même niveau : "+vo.slice(0,15).map(k=>{const x=valeur(k.id);return t(k)+(x!=null?" ("+fmt(x)+")":"")}).join(", ")+(vo.length>15?"…":"")+".")}
+  }else if(id!==D.racine)L.push("Je ne suis rattachée à aucune autre bulle.");
+  const d=kids(id).filter(k=>!k.suite),su=kids(id).find(k=>k.suite);
+  if(d.length)L.push("Je contiens : "+d.map(k=>{const x=valeur(k.id);return t(k)+(x!=null?" ("+fmt(x)+")":"")+(horsSomme(n,k)?", hors de mon total":k.r&&k.r!=="fait partie de"?", "+(k.rs?"que j’":"qui ")+k.r:"")}).join(" ; ")+".");
+  if(su)L.push(`Après moi, sur la même ligne, vient ${t(su)}.`);
+  for(const l of D.liens.filter(l=>l.includes(id)&&N(l[0])&&N(l[1])))L.push(`${t(N(l[0]))} ${l[2]||"est relié à"} ${t(N(l[1]))}.`);
+  L.push(`De quoi parles-tu ? Explique simplement ce que je représente et d’où viennent mes chiffres. Puis, surtout, explique mes interactions avec le reste de la carte : ce qui me contient, ce que je contiens, ce qui me précède et me suit, les risques de double compte, et mes liens avec les autres branches. Appuie-toi sur les sources, et dis clairement ce qui manque ou se contredit.`);
+  return L.join("\n")}
+function copieVieux(q){const z=document.createElement("textarea");z.value=q;z.setAttribute("readonly","");z.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.append(z);z.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}z.remove();return ok}
+function montreQuestion(q){let b=$("boiteQ");if(!b){b=document.createElement("div");b.id="boiteQ";b.setAttribute("role","dialog");b.setAttribute("aria-label","Question pour NotebookLM");
+    b.style.cssText="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px";
+    b.innerHTML='<div style="background:#fff;border-radius:12px;max-width:640px;width:100%;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.25)"><h2 style="margin:0 0 8px;font-size:18px">Question pour NotebookLM</h2><p style="margin:0 0 8px">Copiez ce texte, puis collez-le dans le chat du carnet.</p><textarea style="width:100%;height:260px;box-sizing:border-box;font:inherit" readonly></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="cq">Copier</button><button class="fq">Fermer</button></div></div>';
+    document.body.append(b);b.querySelector(".fq").onclick=()=>b.style.display="none";b.onclick=e=>{if(e.target===b)b.style.display="none"};
+    b.querySelector(".cq").onclick=()=>{const z=b.querySelector("textarea");z.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(z.value);b.querySelector(".cq").textContent="Copié"}}
+  b.querySelector("textarea").value=q;b.querySelector(".cq").textContent="Copier";b.style.display="flex"}
+function interroge(id){if(!id||!N(id))return;let u=D.notebook;
+  if(!u){u=(prompt("Adresse de votre carnet NotebookLM (copiez-la dans la barre d’adresse du carnet) :")||"").trim();
+    if(!/^https:\/\/(notebooklm|notebook)\.google\.com\//.test(u)){if(u)avis("Ce n’est pas une adresse NotebookLM : elle commence par https://notebooklm.google.com/");return}
+    avant();D.notebook=u;apres()}
+  const q=question(id),ok=()=>avis("Question copiée. Dans NotebookLM, collez-la dans le chat (Ctrl+V, ou appui long puis « Coller »).","Voir la question",()=>montreQuestion(q),[["Changer de carnet",()=>{avant();delete D.notebook;apres();avis("Au prochain « Interroger », la carte demandera l’adresse du carnet.")}]]);
+  const c=copieVieux(q)?Promise.resolve():navigator.clipboard?navigator.clipboard.writeText(q):Promise.reject();
+  window.open(u,"_blank","noopener");c.then(ok,()=>montreQuestion(q))}
 let tAvis;function avis(t,b,fn,plus=[]){const a=$("avis"),s=document.createElement("span");s.textContent=t;a.replaceChildren(s);a.classList.toggle("long",t.length>110);for(const[l,f]of b?[...plus,[b,fn]]:[]){const x=document.createElement("button");x.textContent=l;x.onclick=()=>{a.style.display="none";f()};a.append(x)}a.style.display="flex";clearTimeout(tAvis);tAvis=setTimeout(()=>a.style.display="none",plus.length?14000:b?7000:3500)}
 $("annuler").onclick=()=>retour(passe,futur);$("retablir").onclick=()=>retour(futur,passe);$("ranger").onclick=range;$("libre").onclick=bulleLibre;
 $("auto").onclick=()=>{avant();D.auto=!D.auto;apres();if(D.auto)cadre()};
