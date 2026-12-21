@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte mentale</title>
+<link rel="icon" href="icone.ico"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#13203f">
+<style>
+:root{--encre:#13203f;--doux:#5b6783;--trait:#d9dfeb;--fond:#f5f7fb;--carte:#fff;--bleu:#1b5fb0;--rouge:#d3202e;--vert:#1f7a4d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--encre);background:var(--fond)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--carte);border-bottom:1px solid var(--trait);z-index:5;flex-wrap:wrap}
+header .b,header select,header input{height:34px;border:1px solid var(--trait);background:var(--carte);border-radius:8px;padding:0 9px}
+header .b:hover,header select:hover{background:#eef3fb}
+header .b[aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}
+header .b:disabled{opacity:.4;cursor:default}
+#choixCarte{font-weight:600;max-width:220px}
+#recherche{width:125px}#filtre{max-width:140px}
+#etat{margin-left:auto;font-size:13px;color:var(--doux);white-space:nowrap}
+#etat.err{color:var(--rouge);font-weight:600}
+#drive{font-size:13px;color:var(--doux)}#drive.err{color:var(--rouge);border-color:var(--rouge)}#drive.ok{color:var(--vert)}
+.zdoc .dos{display:block;margin-top:8px;font-size:13px;color:var(--bleu)}
+#corps{flex:1;display:flex;min-height:0}
+#scene{flex:1;position:relative;overflow:hidden;cursor:grab;touch-action:none;min-width:0;background-image:radial-gradient(#d5dceb 1px,transparent 1px);background-size:26px 26px}
+#scene.pan{cursor:grabbing}
+#monde{position:absolute;left:0;top:0;transform-origin:0 0}
+#traits{position:absolute;overflow:visible;width:1px;height:1px;pointer-events:none}
+#traits path{fill:none;transition:d .22s ease,opacity .2s}
+#traits path.vise{stroke:var(--rouge);stroke-width:7}
+.vif #traits path,.vif .bulle,.vif .mot{transition:none}
+.mot{position:absolute;left:0;top:0;width:max-content;max-width:190px;padding:1px 9px;border-radius:10px;background:#fff;border:1px solid var(--c);color:var(--encre);font-size:12px;line-height:17px;text-align:center;cursor:pointer;user-select:none;transition:transform .22s ease,opacity .2s}
+.mot:hover{background:#eef3fb}
+.bulle{position:absolute;left:0;top:0;width:max-content;max-width:250px;min-width:70px;padding:9px 16px;border-radius:22px;background:var(--carte);border:2px solid var(--c);text-align:center;cursor:pointer;user-select:none;box-shadow:0 1px 4px #13203f1f;transition:transform .22s ease,opacity .2s}
+.bulle.racine{background:var(--encre);border-color:var(--encre);color:#fff;font-size:19px;font-weight:600;padding:15px 26px;border-radius:34px;max-width:320px}
+.bulle.n1{background:var(--c);color:#fff;font-weight:600}
+.bulle.libre{border-style:dashed}
+.bulle.sel{box-shadow:0 0 0 4px #1b5fb04d,0 3px 12px #13203f33;z-index:3}
+.bulle.cible{box-shadow:0 0 0 6px #1f7a4d88;z-index:4}
+.bulle.terne{opacity:.18}
+.bulle .t{overflow-wrap:anywhere;min-height:1.4em;line-height:1.35;outline:none}
+.bulle .t[contenteditable]{cursor:text;user-select:text}
+.bulle .t[contenteditable]:empty::before{content:"Nom de la bulle";opacity:.5}
+.bulle .m{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px}
+.bulle .m.s{font-weight:400;opacity:.8}
+.bulle .e{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.bulle .e i{font:600 11px/17px "Segoe UI",sans-serif;padding:0 7px;border-radius:9px;background:#e8eefa;color:#1b3f78}
+.bulle .e i.achat{background:#d9f0e3;color:#14583a}.bulle .e i.non{background:#e7e9ee;color:#454e62}.bulle .e i.mixte{background:#fdecc8;color:#6b4700}.bulle .e i.loi{background:#fadadd;color:#8e1220}
+.plus{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:var(--vert);color:#fff;font:600 19px/24px "Segoe UI";text-align:center;opacity:0;cursor:crosshair;transition:opacity .12s;z-index:2}
+.plus.d{right:-17px}.plus.g{left:-17px}
+.bulle:hover .plus,.bulle.sel .plus{opacity:1}
+.bulle.edite .plus{display:none}
+.pli{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);min-width:24px;height:22px;padding:0 6px;border-radius:11px;border:2px solid var(--c);background:#fff;color:var(--encre);font:700 12px/17px "Segoe UI";z-index:2}
+.pli.ferme{background:var(--encre);border-color:var(--encre);color:#fff}
+#outils{position:absolute;display:none;gap:2px;background:var(--encre);border-radius:10px;padding:4px;z-index:6;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap}
+#outils button{border:0;background:none;color:#fff;border-radius:7px;padding:4px 10px;font-size:13px}
+#outils button:hover{background:#ffffff2b}
+.bulle .e i.gdoc{background:#1b5fb0;color:#fff;cursor:pointer}.bulle .e i.gdoc:hover{background:#13478a}
+#doc,#trait{position:absolute;left:0;top:0;display:none;width:330px;max-width:calc(100% - 20px);background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:12px 15px 14px;box-shadow:0 6px 24px #13203f33;z-index:7;cursor:default}
+#trait{width:350px}#trait .phrase{margin:0 0 10px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}#trait .phrase b{color:var(--bleu)}#trait .puces{margin-bottom:10px}#trait .bas{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#trait .bas button{border:1px solid var(--trait);border-radius:8px;background:#fff;padding:5px 11px}#trait .bas .rouge{color:var(--rouge)}
+:is(#doc,#trait) .tete{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#trait h2,#doc h2{font-size:15px;margin:0}
+:is(#doc,#trait) .tete button{border:0;background:none;font-size:20px;line-height:1;padding:3px 8px;border-radius:7px}:is(#doc,#trait) .tete button:hover{background:#eef3fb}
+.zdoc .ok{margin-top:8px;border:0;border-radius:8px;background:var(--bleu);color:#fff;padding:6px 14px}.zdoc .neuf{margin-top:8px;border:1px solid var(--trait);border-radius:8px;background:#fff;padding:5px 13px}
+.zdoc p{margin:6px 0 0;font-size:13px;color:var(--rouge)}
+#fil{position:absolute;left:14px;top:12px;z-index:5;display:none;align-items:center;gap:8px;background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:6px 8px 6px 13px;max-width:calc(100% - 28px);flex-wrap:wrap;cursor:default}
+#fil button{border:0;background:none;padding:2px 4px;color:var(--bleu)}
+#fil .sortir{background:var(--bleu);color:#fff;border-radius:7px;padding:4px 11px}
+#avis{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);display:none;gap:12px;align-items:center;background:var(--encre);color:#fff;border-radius:10px;padding:9px 16px;z-index:8;max-width:90%}
+#avis span{flex:1 1 auto}#avis.long{flex-wrap:wrap;max-width:min(620px,92%)}#avis.long span{flex-basis:100%}#avis button{border:0;border-radius:7px;padding:4px 12px;background:#fff;color:var(--encre);white-space:nowrap}
+#zoom{position:absolute;right:14px;bottom:14px;display:flex;gap:4px;z-index:5}
+.ouvert #zoom{bottom:66px}
+#zoom button{height:34px;min-width:34px;border:1px solid var(--trait);background:var(--carte);border-radius:8px;padding:0 10px}
+#aide{position:absolute;left:14px;bottom:14px;z-index:5;width:345px;background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:13px 17px;box-shadow:0 5px 20px #13203f22;cursor:default;font-size:14px}
+#aide h2{font-size:15px;margin:0 0 6px}#aide dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}#aide dt{font-weight:600}#aide dd{margin:0;color:var(--doux)}
+#aide button{margin-top:10px;border:0;border-radius:8px;background:var(--bleu);color:#fff;padding:6px 14px}
+#poignee{width:7px;cursor:col-resize;background:var(--trait);display:none;touch-action:none}
+#poignee:hover{background:var(--bleu)}
+#fiche{width:430px;background:var(--carte);overflow-y:auto;padding:18px 22px 50px;display:none;flex-shrink:0}
+.ouvert #fiche,.ouvert #poignee{display:block}
+#fiche .haut{display:flex;gap:8px;align-items:flex-start}
+#fTitre{flex:1;font-size:21px;font-weight:600;line-height:1.3;border:0;border-bottom:2px solid transparent;resize:none;padding:2px 0;background:none;overflow:hidden;outline:none}
+#fTitre:focus{border-color:var(--bleu)}
+#fermer{border:0;background:none;font-size:23px;line-height:1;padding:5px 9px;border-radius:8px}#fermer:hover{background:#eef3fb}
+#fiche h3{font-size:14px;margin:21px 0 6px}
+#fiche h3 small{font-weight:400;color:var(--doux)}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puces button{border:1px solid var(--trait);background:#fff;border-radius:16px;padding:3px 12px;font-size:14px}
+.puces button[aria-pressed=true]{background:var(--encre);border-color:var(--encre);color:#fff}
+.teintes button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--trait);padding:0}
+.teintes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--encre)}
+.champ{width:100%;border:1px solid var(--trait);border-radius:9px;padding:8px 11px;background:#fff}
+.barre{display:flex;gap:3px;margin-bottom:5px}
+.barre button{border:1px solid var(--trait);background:#fff;border-radius:7px;min-width:32px;height:29px;padding:0 9px;font-size:13px}
+.barre button:hover{background:#eef3fb}
+.texte{min-height:130px;border:1px solid var(--trait);border-radius:9px;padding:9px 13px;outline:none;overflow-wrap:anywhere;background:#fff}
+#fNote{background:#fffbe9;border-color:#ebdfae}
+.texte:focus,.champ:focus{border-color:var(--bleu);outline:none;box-shadow:0 0 0 3px #1b5fb026}
+.texte:empty::before{content:attr(data-vide);color:#7a849b}
+.texte ul,.texte ol{padding-left:22px;margin:4px 0}.texte p{margin:0 0 7px}.texte h3{margin:8px 0 3px;font-size:16px}
+mark{background:#ffe27a}
+.liste{list-style:none;margin:0;padding:0}
+.liste li{display:flex;align-items:center;border-bottom:1px solid #edf0f6}
+.liste button{border:0;background:none;text-align:left;padding:7px 4px;flex:1;color:var(--bleu)}
+.liste button.x{flex:0;color:var(--doux);padding:4px 8px}
+.liste span{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.bilan{font-size:14px;color:var(--doux);margin:7px 4px 0}.bilan.ecart{color:#8a5200}
+#fLiens a{display:block;color:var(--bleu);font-size:14px;overflow-wrap:anywhere;margin-top:4px}
+dialog{border:0;border-radius:14px;padding:22px 24px;width:400px;box-shadow:0 12px 50px #13203f55}
+dialog::backdrop{background:#13203f55}dialog label{display:block;margin-bottom:8px;font-weight:600}
+dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:16px 0 0}dialog menu button{border:1px solid var(--trait);border-radius:8px;background:#fff;padding:6px 14px}dialog menu .ok{background:var(--bleu);border-color:var(--bleu);color:#fff}
+@media (pointer:coarse){.plus{width:34px;height:34px;margin-top:-17px;line-height:31px;font-size:23px}.plus.d{right:-24px}.plus.g{left:-24px}.pli{min-width:32px;height:28px;bottom:-17px;border-radius:14px;line-height:23px;font-size:14px}.bulle .e i.gdoc{line-height:24px;border-radius:12px;padding:0 10px}input,textarea,select,.texte{font-size:16px!important}}
+@media (max-width:760px){
+header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#etat{order:-1;margin:0;max-width:130px;white-space:normal;line-height:1.2;font-size:12px}#libre{order:-1}#choixCarte{order:-2;max-width:170px}
+#corps{position:relative}#poignee{display:none!important}#fiche{position:absolute;inset:0;width:100%!important;z-index:20;padding:14px 16px 60px}
+#outils{max-width:calc(100% - 16px);overflow-x:auto}#outils button{padding:8px 10px}#zoom,.ouvert #zoom{bottom:66px;right:10px}#avis{bottom:112px;width:calc(100% - 20px);max-width:440px;flex-wrap:wrap}#aide{left:10px;bottom:10px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;z-index:9}dialog{width:auto;max-width:92vw}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <select id="choixCarte" aria-label="Carte ouverte"></select>
+  <button class="b" id="nouvelle">Nouvelle carte</button>
+  <button class="b" id="libre" title="Crée une bulle à part, à raccorder ensuite où vous voulez">Nouvelle bulle</button>
+  <button class="b" id="importer" title="Ajoute une carte enregistrée sur cet appareil" hidden>Importer</button><input type="file" id="fichier" accept=".json,application/json" hidden>
+  <button class="b" id="annuler" title="Ctrl + Z">Annuler</button>
+  <button class="b" id="retablir" title="Ctrl + Y">Rétablir</button>
+  <button class="b" id="ranger" title="Aligne proprement les bulles visibles">Ranger</button>
+  <button class="b" id="auto" aria-pressed="false" title="Range la carte après chaque geste">Rangement auto</button>
+  <button class="b" id="toutPlier">Tout replier</button>
+  <button class="b" id="toutDeplier">Tout déplier</button>
+  <select id="filtre" aria-label="Mettre en évidence">
+    <option value="">Éclairer : tout</option><option value="achat">Les achats</option><option value="non">Ce qui n’est pas un achat</option>
+    <option value="loi">Modifiable par la loi</option><option value="decret">Modifiable par décret</option><option value="sup">Europe ou Constitution</option>
+    <option value="afaire">Reste à classer</option><option value="note">Avec mes notes</option><option value="gdoc">Avec un Google Doc</option></select>
+  <input id="recherche" type="search" placeholder="Rechercher" aria-label="Rechercher une bulle" title="Ctrl + F, puis Entrée">
+  <button class="b" id="copier" title="À coller dans Word">Copier le plan</button>
+  <button class="b" id="voirAide">Aide</button>
+  <span id="etat" role="status"></span>
+  <button class="b" id="drive" hidden title="Dossiers Drive et document pour NotebookLM">Drive</button>
+</header>
+<div id="corps">
+  <div id="scene">
+    <div id="monde"><svg id="traits"></svg><div id="mots"></div></div>
+    <div id="outils"><button data-o="fiche">Ouvrir la fiche</button><button data-o="doc">Lien Google Doc</button><button data-o="isoler">Isoler la branche</button><button data-o="inserer" title="Crée une bulle entre celle-ci et la précédente">Insérer avant</button><button data-o="nom">Renommer</button><button data-o="suppr">Supprimer</button></div>
+    <div id="doc" role="dialog" aria-label="Lien Google Doc"><div class="tete"><h2>Lien Google Doc</h2><button id="docX" aria-label="Fermer">×</button></div><div class="zdoc"></div></div>
+    <div id="trait" role="dialog" aria-label="Nommer ce trait"><div class="tete"><h2>Nommer ce trait</h2><button id="traitX" aria-label="Fermer">×</button></div><p class="phrase" id="tPhrase"></p><div class="puces" id="tMots"></div><input class="champ" id="tLibre" maxlength="60" placeholder="Ou écrivez vos propres mots" aria-label="Mots du trait" autocomplete="off"><div class="bas"><button id="tSens">Inverser le sens</button><button id="tVide">Effacer les mots</button><button id="tCoupe" class="rouge">Supprimer le trait</button></div></div>
+    <nav id="fil"></nav>
+    <div id="avis" role="status"></div>
+    <div id="zoom"><button id="zm" aria-label="Dézoomer">−</button><button id="zt">Tout voir</button><button id="zp" aria-label="Zoomer">+</button></div>
+    <div id="aide"><h2>Les gestes</h2><dl>
+      <dt>Tirer le +</dt><dd>crée une nouvelle bulle</dd>
+      <dt>+ vers une bulle</dt><dd>raccorde les deux bulles ; le message qui suit permet d’inverser, d’insérer entre deux niveaux ou de mettre en pointillés</dd>
+      <dt>Double-clic</dt><dd>déplie la bulle et ouvre sa fiche</dd>
+      <dt>Pastille</dt><dd>replie ou déplie ; le nombre indique les bulles cachées</dd>
+      <dt>Glisser une bulle</dt><dd>la déplace avec sa branche ; sur une autre bulle, la range dessous</dd>
+      <dt>Glisser le fond</dt><dd>déplace la vue ; la molette ou deux doigts zooment</dd>
+      <dt>Nouvelle bulle</dt><dd>ou double-clic au vide : crée une bulle à part, à raccorder ensuite</dd>
+      <dt>Clic sur un trait</dt><dd>permet de le nommer : « finance », « encadre »… Un trait plein sans mot veut dire « fait partie de »</dd>
+      <dt>Double-clic sur un trait</dt><dd>le supprime ; la bulle et sa branche restent à part, rien n’est perdu</dd>
+      <dt>Insérer avant</dt><dd>glisse une bulle entre celle-ci et la précédente</dd>
+      <dt>Bouton Drive</dt><dd>la carte est recopiée dans votre Drive, une bulle par dossier, chacune avec son Google Doc ; un document est tenu à jour pour NotebookLM</dd>
+      <dt>Clavier</dt><dd>Tab : sous-bulle, Entrée : voisine, F2 : renommer, Espace : replier, Suppr : supprimer</dd>
+    </dl><button id="okAide">Compris</button></div>
+  </div>
+  <div id="poignee"></div>
+  <aside id="fiche" aria-label="Fiche de la bulle">
+    <div class="haut"><textarea id="fTitre" rows="1" aria-label="Nom de la bulle"></textarea><button id="fermer" aria-label="Fermer la fiche">×</button></div>
+    <h3>Lien Google Doc</h3><div class="zdoc"></div>
+    <h3>Explications</h3>
+    <div class="barre" data-pour="fExp"></div>
+    <div class="texte" id="fExp" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Explications" data-vide="Ce qu’il faut comprendre sur ce sujet"></div>
+    <h3>Mes notes</h3>
+    <div class="barre" data-pour="fNote"></div>
+    <div class="texte" id="fNote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Mes notes" data-vide="Vos idées, vos questions, ce qui reste à vérifier"></div>
+    <h3><label for="fMontant">Montant par an</label> <small>en Md€, ou « 950 M€ »</small></h3>
+    <input class="champ" id="fMontant" autocomplete="off">
+    <h3>Est-ce un achat ?</h3><div class="puces" id="fNat"></div>
+    <h3>Comment le modifier ? <small>plusieurs choix possibles</small></h3><div class="puces" id="fLev"></div>
+    <div id="bSous"><h3>Sous-bulles</h3><ul class="liste" id="fSous"></ul><p class="bilan" id="fBilan"></p></div>
+    <div id="bRel"><h3>Sujets reliés</h3><ul class="liste" id="fRel"></ul></div>
+    <h3><label for="fSrc">Sources</label> <small>une par ligne</small></h3>
+    <textarea class="champ" id="fSrc" rows="3"></textarea><div id="fLiens"></div>
+    <h3>Couleur de la branche</h3><div class="puces teintes" id="fCoul"></div>
+  </aside>
+</div>
+</div>
+<dialog id="dlg"><form method="dialog"><label for="dNom">Sujet de la nouvelle carte</label><input class="champ" id="dNom" maxlength="80" autocomplete="off"><menu><button value="non" formnovalidate>Annuler</button><button class="ok" value="oui">Créer la carte</button></menu></form></dialog>
+<script>
+"use strict";
+/* le stockage local peut être refusé par le navigateur : on s’en passe alors */
+const memo=(()=>{try{localStorage.essai=1;delete localStorage.essai;return localStorage}catch{return{}}})();
+const gas=typeof google!=="undefined"&&!!google.script; /* page servie par Google Apps Script */
+/* page servie ailleurs (sans bandeau) : elle parle à Google avec la clé secrète */
+const distant=!gas&&(location.protocol==="https:"||/[?&]distant\b/.test(location.search));
+const enLigne=gas||distant;
+const ADR_API=new URLSearchParams(location.search).get("api")||"https://script.google.com/macros/s/AKfycbxkp5xRBfOLP8oy4uXIO0OPu5r8U7KzqEqwv30N1o-SWTLG_IO8XDOCcPQAuxKARTH9ZQ/exec";
+function cleSecrete(neuve){let k=null;try{if(neuve)localStorage.removeItem("cleCarte");const h=location.hash.match(/cle=([\w-]+)/);if(h){localStorage.setItem("cleCarte",h[1]);history.replaceState(null,"",location.pathname+location.search)}k=localStorage.getItem("cleCarte")}catch(e){}
+  if(!k){k=(prompt(neuve?"Clé refusée. Collez la clé secrète de votre carte (fichier « clé secrète.txt ») :":"Première ouverture sur cet appareil : collez la clé secrète de votre carte (fichier « clé secrète.txt »).")||"").trim();if(k)try{localStorage.setItem("cleCarte",k)}catch(e){}}return k}
+let cleRefusee=0;
+async function appel(f,...a){
+  if(gas)return new Promise((oui,non)=>google.script.run.withFailureHandler(non).withSuccessHandler(oui)[f](...a));
+  for(let essai=0;;essai++){const k=cleSecrete(essai>0);if(!k)throw new Error("clé");
+    const r=await fetch(ADR_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({cle:k,f,a}),redirect:"follow"});
+    if(!r.ok)throw new Error("réseau "+r.status);const j=await r.json();if(j.code!==401)return j;if(essai>=2)throw new Error("clé refusée")}}
+const $=id=>document.getElementById(id), scene=$("scene"), monde=$("monde"), svg=$("traits");
+const TEINTES=["#1b5fb0","#b3261e","#1f7a4d","#8a5200","#6b3fa0","#0b7285","#a12a6b","#4a5568"];
+const NAT={achat:"Achat",non:"Pas un achat",mixte:"En partie"};
+const LEV={loi:"Loi",decret:"Décret ou arrêté",sup:"Europe ou Constitution",gestion:"Gestion ou contrat"};
+const LEVC={loi:"Loi",decret:"Décret",sup:"UE / Constit.",gestion:"Gestion"};
+let D=null, nom="", rev="", sel=null, ouvert=false, filtre="", geste=null, edition=null;
+let passe=[], futur=[], cle=null, pos=new Map(), vis=new Set(), enf=new Map(), els=new Map(), aPart=new Set();
+const N=id=>D.nodes[id], uid=()=>"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- modèle ---------- */
+function vierge(t){return{format:1,titre:t,racine:"r",nodes:{r:{id:"r",p:null,t,dx:0,dy:0}},liens:[],vue:null,focus:null,auto:false}}
+function index(){enf=new Map();for(const n of Object.values(D.nodes))if(n.p){if(!enf.has(n.p))enf.set(n.p,[]);enf.get(n.p).push(n)}for(const l of enf.values())l.sort((a,b)=>a.dy-b.dy)}
+const kids=id=>enf.get(id)||[];
+function chaine(id){const r=[];let n=N(id);while(n&&n.p){n=N(n.p);r.unshift(n.id)}return r}
+function branche(id){const r=[id];for(let i=0;i<r.length;i++)for(const k of kids(r[i]))r.push(k.id);return r}
+function calcule(){
+  index();pos=new Map();vis=new Set();
+  const place=(n,x,y)=>{pos.set(n.id,{x,y});for(const k of kids(n.id))place(k,x+k.dx,y+k.dy)};
+  const roots=Object.values(D.nodes).filter(n=>!n.p);roots.forEach(n=>place(n,n.dx,n.dy));
+  const montre=n=>{vis.add(n.id);if(!n.f)kids(n.id).forEach(montre)};
+  if(D.focus&&!N(D.focus))D.focus=null;
+  if(D.focus){chaine(D.focus).forEach(i=>vis.add(i));montre(N(D.focus));roots.forEach(n=>{if(aPart.has(n.id))montre(n)})}else roots.forEach(montre);
+}
+function teinte(n){if(n.c)return n.c;if(!n.p)return"#13203f";const p=N(n.p);if(p.p||p.c)return teinte(p);
+  if(!n.ci&&n.ci!==0){const u=kids(p.id).map(k=>k.ci).filter(v=>v!=null);let i=0;while(u.includes(i)&&i<TEINTES.length-1)i++;n.ci=i}return TEINTES[n.ci%TEINTES.length]}
+/* un montant « Pas un achat » ne s’ajoute jamais à une somme d’achats */
+const PAS_SOMME="ne s’additionne pas avec",horsSomme=(p,k)=>k.r===PAS_SOMME||k.nat==="non"&&p.nat!=="non";
+function valeur(id){const n=N(id);if(n.m!=null)return n.m;let s=null;for(const k of kids(id)){if(horsSomme(n,k))continue;const v=valeur(k.id);if(v!=null)s=(s||0)+v}return s}
+function fmt(v){const M=Math.abs(v)<1&&v!==0;return(M?v*1000:v).toLocaleString("fr-FR",{maximumFractionDigits:M?1:2})+(M?" M€":" Md€")}
+function litMontant(s){s=s.replace(/[\s\u00a0\u202f]/g,"").replace(",",".").toLowerCase();if(!s)return null;const m=s.match(/^[~≈]?(-?\d+(?:\.\d+)?)(md|mds|m|k)?€?$/);if(!m)return undefined;return+(+m[1]*(m[2]==="m"?1e-3:m[2]==="k"?1e-6:1)).toFixed(9)}
+function instant(){const{vue,...r}=D;return JSON.stringify(r)}
+/* k : regroupe les frappes d'un même champ en une seule étape d'annulation */
+function avant(k){$("avis").style.display="none";if(k&&k===cle)return;cle=k||null;passe.push(instant());if(passe.length>150)passe.shift();futur=[]}
+function retour(de,vers){if(!de.length)return;$("avis").style.display="none";finEdition();vers.push(instant());const v=D.vue;D=JSON.parse(de.pop());D.vue=v;cle=null;if(!N(sel))sel=null;rendu();fiche();sauve()}
+
+/* ---------- rendu ---------- */
+function texteBrut(h){return(h||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").trim()}
+function correspond(n){switch(filtre){case"":return true;case"achat":return n.nat==="achat"||n.nat==="mixte";case"non":return n.nat==="non";case"gdoc":return!!n.gdoc;case"note":return!!texteBrut(n.note);case"afaire":return!n.nat||!(n.lev||[]).length;default:return(n.lev||[]).includes(filtre)}}
+function cree(id){
+  const e=document.createElement("div");e.className="bulle";e.dataset.id=id;
+  e.innerHTML='<div class="t"></div><div class="m"></div><div class="e"></div><span class="plus g" title="Tirer pour créer une bulle">+</span><span class="plus d" title="Tirer pour créer une bulle">+</span><button class="pli" tabindex="-1"></button>';
+  monde.append(e);els.set(id,e);return e}
+function rendu(){
+  calcule();
+  for(const[id,e]of els)if(!vis.has(id)){e.remove();els.delete(id)}
+  const foc=new Set(D.focus?chaine(D.focus):[]);
+  for(const id of vis){
+    const n=N(id),neuf=!els.has(id),e=els.get(id)||cree(id),[t,m,et,,,pli]=e.children;
+    const prof=n.p?(N(n.p).p?2:(n.p===D.racine?1:2)):0;
+    e.className="bulle"+(id===D.racine?" racine":!n.p?" libre":prof===1?" n1":"")+(id===sel?" sel":"")+(correspond(n)?"":" terne")+(edition===id?" edite":"");
+    e.style.setProperty("--c",teinte(n));
+    if(edition!==id&&t.textContent!==n.t)t.textContent=n.t;
+    const v=valeur(id);m.textContent=v==null?"":(n.m==null?"Σ ":"")+fmt(v);m.className="m"+(n.m==null?" s":"");m.title=n.m==null?"Somme des sous-bulles, sans celles marquées « Pas un achat » ou « ne s’additionne pas avec »":"";m.hidden=v==null;
+    et.replaceChildren();
+    const tag=(x,c)=>{const i=document.createElement("i");i.textContent=x;i.className=c||"";et.append(i)};
+    if(n.nat)tag(NAT[n.nat],n.nat);for(const l of n.lev||[])tag(LEVC[l],l);if(texteBrut(n.note))tag("Notes");if(n.gdoc){tag("Google Doc","gdoc");et.lastChild.title="Ouvrir le document"}
+    et.hidden=!et.childElementCount;
+    const k=kids(id).length;pli.hidden=!k||foc.has(id);pli.style.display=pli.hidden?"none":"";
+    pli.className="pli"+(n.f?" ferme":"");pli.textContent=n.f?branche(id).length-1:"−";pli.setAttribute("aria-label",n.f?"Déplier":"Replier");
+    if(neuf){const p=n.p&&pos.get(n.p)||pos.get(id);met(e,p);e.style.opacity=0;e.offsetWidth;e.style.opacity=""}
+  }
+  positions();boutons();docs();remplitTrait();
+}
+function met(e,p){e.style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-50%)`}
+function positions(){
+  for(const id of vis)met(els.get(id),pos.get(id));
+  const vus=new Set(),lus=new Set();
+  const trace=(k,d,c,w,tirets,op)=>{vus.add(k);let p=svg.querySelector(`[data-k="${k}"]`);if(!p){p=document.createElementNS("http://www.w3.org/2000/svg","path");p.dataset.k=k;svg.append(p)}
+    p.setAttribute("d",d);p.setAttribute("stroke",c);p.setAttribute("stroke-width",w);if(tirets)p.setAttribute("stroke-dasharray",tirets);p.style.opacity=op};
+  const mot=(k,x,y,c,op)=>{const i=infoTrait(k);let e=mots.get(k);if(!i||!i.r){return}lus.add(k);if(!e){e=document.createElement("div");e.className="mot";e.dataset.k=k;e.title="Cliquer pour modifier";$("mots").append(e);mots.set(k,e)}
+    const t=i.r+fleche(i);if(e.textContent!==t)e.textContent=t;e.style.setProperty("--c",c);e.style.opacity=op;met(e,{x,y})};
+  for(const id of vis){const n=N(id);if(!n.p||!vis.has(n.p))continue;const a=pos.get(n.p),b=pos.get(id);
+    trace(id,`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,teinte(n),n.p===D.racine?4:2.5,"",correspond(n)?1:.2);if(n.r){const m=milieu(n.p,id);mot(id,m.x,m.y,teinte(n),correspond(n)?1:.2)}}
+  for(const[a,b]of D.liens)if(vis.has(a)&&vis.has(b)){const p=pos.get(a),q=pos.get(b),dx=q.x-p.x,dy=q.y-p.y;
+    trace("l"+a+b,`M${p.x} ${p.y}C${p.x+dx*.3-dy*.2} ${p.y+dy*.3+dx*.2} ${p.x+dx*.7-dy*.2} ${p.y+dy*.7+dx*.2} ${q.x} ${q.y}`,"#5b6783",2,"7 6",1);mot("l"+a+b,(p.x+q.x)/2-dy*.15,(p.y+q.y)/2+dx*.15,"#5b6783",1)}
+  if(geste&&geste.type==="tire"){const a=pos.get(geste.id),b=geste.pt;trace("tmp",`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,"#1f7a4d",3,"",1)}
+  for(const p of[...svg.children])if(!vus.has(p.dataset.k))p.remove();
+  for(const[k,e]of mots)if(!lus.has(k)){e.remove();mots.delete(k)}
+  vue();
+}
+function vue(){const v=D.vue;monde.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.z})`;scene.style.backgroundPosition=`${v.x}px ${v.y}px`;scene.style.backgroundSize=`${26*v.z}px ${26*v.z}px`;
+  const o=$("outils");o.style.display=sel&&vis.has(sel)&&!edition?"flex":"none";placeDoc();placeTrait()}
+function boutons(){
+  $("annuler").disabled=!passe.length;$("retablir").disabled=!futur.length;$("auto").setAttribute("aria-pressed",!!D.auto);
+  const f=$("fil");if(!D.focus){f.style.display="none"}else{f.style.display="flex";f.replaceChildren();
+    const b=(t,fn,c)=>{const x=document.createElement("button");x.textContent=t;x.onclick=fn;if(c)x.className=c;f.append(x)};
+    chaine(D.focus).forEach(i=>{b(N(i).t,()=>isole(i===D.racine?null:i));f.append("›")});const s=document.createElement("strong");s.textContent=N(D.focus).t;f.append(s);b("Revoir toute la carte",()=>isole(null),"sortir")}
+  $("outils").querySelector('[data-o=inserer]').style.display=sel&&N(sel)&&N(sel).p?"":"none";$("outils").querySelector('[data-o=suppr]').style.display=sel===D.racine?"none":"";$("outils").querySelector('[data-o=isoler]').style.display=sel===D.racine||sel===D.focus?"none":""}
+
+/* ---------- mots écrits sur les traits ---------- */
+/* trait plein : mots dans la sous-bulle (n.r), lus « sous-bulle → bulle », ou l’inverse si n.rs ; pointillés : [a,b,mots], lus a → b */
+const MOTS=["fait partie de","finance","encadre","contrôle","dépend de","entraîne","contredit",PAS_SOMME],SANS_SENS=["contredit",PAS_SOMME],mots=new Map();
+let traitDe=null,tTrait;
+function infoTrait(k){const n=k&&N(k);if(n)return n.p?{n,de:n.rs?n.p:k,vers:n.rs?k:n.p,r:n.r||""}:null;const l=k&&D.liens.find(l=>"l"+l[0]+l[1]===k);return l?{l,de:l[0],vers:l[1],r:l[2]||""}:null}
+function fleche(i){if(SANS_SENS.includes(i.r))return"";const a=pos.get(i.de),b=pos.get(i.vers),x=b.x-a.x,y=b.y-a.y;return" "+(Math.abs(x)>=Math.abs(y)?x<0?"←":"→":y<0?"↑":"↓")}
+/* point du trait au milieu de l’espace libre entre les deux bulles */
+function milieu(p,c){const a=pos.get(p),b=pos.get(c),s=Math.sign(b.x-a.x)||1,g=a.x+s*els.get(p).offsetWidth/2,d=b.x-s*els.get(c).offsetWidth/2;if((d-g)*s<=0)return{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  const x=(g+d)/2,f=t=>1.5*t*(1-t)+t*t*t,v=(x-a.x)/(b.x-a.x);let u=0,w=1;for(let i=0;i<18;i++){const t=(u+w)/2;f(t)<v?u=t:w=t}return{x,y:a.y+(b.y-a.y)*(3*u*u-2*u*u*u)}}
+function nomme(r){const i=infoTrait(traitDe);r=r.replace(/\s+/g," ").trim();if(!i||r===i.r)return;avant();if(i.n){if(r)i.n.r=r;else{delete i.n.r;delete i.n.rs}}else{i.l.length=2;if(r)i.l.push(r)}apres()}
+function montreTrait(k){if(!infoTrait(k))return;docDe=null;traitDe=k;remplitTrait();vue()}
+function fermeTrait(){clearTimeout(tTrait);if(!traitDe)return;if(document.activeElement===$("tLibre"))$("tLibre").blur();traitDe=null;placeTrait()}
+function remplitTrait(){const i=infoTrait(traitDe);if(!i){traitDe=null;placeTrait();return}
+  const p=$("tPhrase"),b=document.createElement("b");b.textContent=i.r||(i.n?"fait partie de":"est relié à");p.replaceChildren(`«\u00a0${N(i.de).t}\u00a0» `,b,` «\u00a0${N(i.vers).t}\u00a0»`);
+  const l=new Set(MOTS);for(const n of Object.values(D.nodes))if(n.r)l.add(n.r);for(const x of D.liens)if(x[2])l.add(x[2]);
+  puces($("tMots"),Object.fromEntries([...l].map(x=>[x,x])),x=>x===i.r,x=>nomme(x===i.r?"":x));
+  if(document.activeElement!==$("tLibre"))$("tLibre").value=MOTS.includes(i.r)?"":i.r;$("tVide").style.display=i.r?"":"none";$("tSens").style.display=!i.r||SANS_SENS.includes(i.r)?"none":"";placeTrait()}
+function placeTrait(){const d=$("trait"),i=infoTrait(traitDe);if(!i||!vis.has(i.de)||!vis.has(i.vers)){d.style.display="none";return}d.style.display="block";
+  const v=D.vue,a=pos.get(i.de),b=pos.get(i.vers),m=i.n?milieu(i.n.p,i.n.id):{x:(a.x+b.x)/2-(b.y-a.y)*.15,y:(a.y+b.y)/2+(b.x-a.x)*.15},x=m.x*v.z+v.x,y=m.y*v.z+v.y,H=scene.clientHeight;let t=y+26;if(t+d.offsetHeight>H-12)t=y-26-d.offsetHeight;
+  d.style.left=Math.max(10,Math.min(scene.clientWidth-d.offsetWidth-10,x-d.offsetWidth/2))+"px";d.style.top=Math.max(10,Math.min(H-d.offsetHeight-12,t))+"px"}
+$("traitX").onclick=fermeTrait;
+$("tVide").onclick=()=>nomme("");
+$("tSens").onclick=()=>{const i=infoTrait(traitDe);if(!i)return;avant();if(i.n){if(i.n.rs)delete i.n.rs;else i.n.rs=1}else{[i.l[0],i.l[1]]=[i.l[1],i.l[0]];traitDe="l"+i.l[0]+i.l[1]}apres()};
+$("tCoupe").onclick=()=>{const k=traitDe;fermeTrait();coupe(k)};
+$("tLibre").addEventListener("change",e=>{if(e.target.value.trim())nomme(e.target.value)});
+$("tLibre").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();e.target.blur()}if(e.key==="Escape"){e.target.value="";fermeTrait()}});
+
+/* ---------- actions ---------- */
+function choisit(id){if(sel===id)return;sel=id;cle=null;rendu();if(ouvert)fiche()}
+function ajoute(p,dx,dy,t=""){const id=uid();avant();D.nodes[id]={id,p,t,dx,dy};if(p){N(p).f=false}else aPart.add(id);sel=id;apres();edite(id,true);return id}
+function enfantAuto(p){const k=kids(p),der=k[k.length-1],n=N(p),cote=der?Math.sign(der.dx)||1:n.p?Math.sign(n.dx)||1:1;ajoute(p,cote*Math.max(240,der?Math.abs(der.dx):0),der?der.dy+85:0)}
+function apres(){if(D.auto){rendu();aligne()}rendu();if(ouvert)fiche();sauve()}
+function supprime(id){if(!id||id===D.racine)return;avant();const l=branche(id),p=N(id).p;l.forEach(i=>delete D.nodes[i]);D.liens=D.liens.filter(x=>!l.includes(x[0])&&!l.includes(x[1]));sel=p;if(l.includes(D.focus))D.focus=null;apres();avis(l.length>1?`Branche supprimée (${l.length} bulles).`:"Bulle supprimée.","Annuler",annule,l.length>1?[["Garder les sous-bulles",()=>{annule();retireSeule(id)}]]:[])}
+function plie(id,v){if(!kids(id).length)return;const n=N(id);n.f=v===undefined?!n.f:v;if(!n.f&&!D.auto){rendu();chevauche(id)}apres()}
+function chevauche(id){const r=i=>{const p=pos.get(i),e=els.get(i);return[p.x-e.offsetWidth/2,p.y-e.offsetHeight/2,p.x+e.offsetWidth/2,p.y+e.offsetHeight/2]};const b=new Set(branche(id).filter(i=>vis.has(i)&&i!==id));
+  for(const i of b){const a=r(i);for(const j of vis){if(j===i)continue;const c=r(j);if(a[0]<c[2]&&c[0]<a[2]&&a[1]<c[3]&&c[1]<a[3]){avis("Des bulles se chevauchent.","Ranger",range);return}}}}
+function isole(id){D.focus=id;if(id)N(id).f=false;rendu();if(ouvert)fiche();cadre();sauve()}
+function relie(a,b){if(a===b||N(a).p===b||N(b).p===a)return;if(D.liens.some(l=>l.includes(a)&&l.includes(b))){avis("Ces deux bulles sont déjà reliées.");return}avant();D.liens.push([a,b]);apres();avis("Sujets reliés.","Annuler",()=>retour(passe,futur),[["Nommer le trait",()=>montreTrait("l"+a+b)]])}
+/* ---------- raccorder, insérer ---------- */
+/* change de parent sans bouger à l’écran */
+function met1(c,p){const n=N(c),a=pos.get(c),b=pos.get(p);n.p=p;n.dx=a.x-b.x;n.dy=a.y-b.y;delete n.ci;delete n.r;delete n.rs;N(p).f=false;D.liens=D.liens.filter(l=>!(l.includes(c)&&l.includes(p)));index()}
+/* x prend la place de s sous son parent, et s passe sous x */
+function met2(x,s){const{p,ci,r,rs}=N(s);if(p){met1(x,p);if(ci!=null)N(x).ci=ci}met1(s,x);if(p&&r){N(s).r=r;if(rs)N(s).rs=rs}}
+const annule=()=>retour(passe,futur);
+function applique(f,texte,choix=[]){avant();f();apres();avis(texte,"Annuler",annule,choix.map(([b,g])=>[b,()=>{annule();g()}]))}
+function connecte(a,b){
+  const A=N(a),B=N(b),q=i=>`« ${N(i).t} »`,libre=i=>!N(i).p&&i!==D.racine;if(a===b)return;
+  if(B.p===a||A.p===b){avis("Ces deux bulles sont déjà raccordées.");return}
+  const pt2=["En pointillés",()=>relie(a,b)];
+  const sous=(c,p,x=[])=>applique(()=>met1(c,p),`${q(c)} est maintenant sous ${q(p)}.`,x),entre=(x,s,y=[])=>applique(()=>met2(x,s),`${q(x)} est insérée avant ${q(s)}.`,y);
+  if(b===D.racine||chaine(a).includes(b))return sous(a,b,[pt2]);
+  if(chaine(b).includes(a))return sous(b,a,[pt2]);
+  if(libre(b))return sous(b,a,a===D.racine||libre(a)?[pt2]:[["Insérer avant",()=>entre(b,a)],pt2]);
+  if(libre(a)){const d=i=>Math.hypot(pos.get(i).x-pos.get(B.p).x,pos.get(i).y-pos.get(B.p).y);
+    return d(a)<d(b)?entre(a,b,[["Mettre dessous",()=>sous(a,b)],pt2]):sous(a,b,[["Insérer avant",()=>entre(a,b)],pt2])}
+  sous(b,a,a===D.racine?[pt2]:[["Inverser",()=>sous(a,b)],pt2])}
+function insereAvant(s){const n=N(s);if(!n||!n.p)return;avant();const id=uid(),e=Math.sign(n.dx)||1;D.nodes[id]={id,p:n.p,t:"",dx:n.dx,dy:n.dy,f:false};if(n.ci!=null)D.nodes[id].ci=n.ci;if(n.c)D.nodes[id].c=n.c;delete n.ci;n.p=id;n.dx=e*240;n.dy=0;sel=id;apres();edite(id,true)}
+function bulleLibre(){finEdition();const v=D.vue,W=scene.clientWidth,H=scene.clientHeight,c={x:(W/2-v.x)/v.z,y:(H/2-v.y)/v.z},l=[];
+  for(let i=-6;i<=6;i++)for(let j=-3;j<=3;j++)l.push({x:c.x+j*130,y:c.y+i*70,d:Math.hypot(j*130,i*70)+(Math.abs(j*130*v.z)>W/2-80||Math.abs(i*70*v.z)>H/2-70?1e4:0)});l.sort((a,b)=>a.d-b.d);
+  const vide=p=>[...vis].every(i=>{const q=pos.get(i),e=els.get(i);return Math.abs(p.x-q.x)>e.offsetWidth/2+85||Math.abs(p.y-q.y)>e.offsetHeight/2+38}),p=l.find(vide)||l[0];ajoute(null,p.x,p.y)}
+/* retire une bulle et raccorde ses sous-bulles à la précédente */
+function retireSeule(id){const p=N(id).p,l=kids(id).map(k=>k.id);applique(()=>{l.forEach(k=>{if(p)met1(k,p);else{const a=pos.get(k),n=N(k);n.p=null;delete n.r;delete n.rs;n.dx=a.x;n.dy=a.y;aPart.add(k)}});delete D.nodes[id];D.liens=D.liens.filter(x=>!x.includes(id));sel=p;if(D.focus===id)D.focus=p===D.racine?null:p},"Bulle retirée, ses sous-bulles sont gardées.")}
+function miroir(id){for(const i of branche(id))if(i!==id)N(i).dx*=-1}
+function rattache(id,p){const n=N(id),a=pos.get(id),b=pos.get(p),c=cote(p),vieux=n.p?Math.sign(n.dx):0;n.p=p;delete n.ci;delete n.r;delete n.rs;N(p).f=false;index();
+  const l=kids(p).filter(k=>k.id!==id),s=p===D.racine?(Math.sign(a.x-b.x)||1):c;n.dx=s*240;n.dy=l.length?Math.max(...l.map(k=>k.dy))+85:0;if(vieux&&vieux!==s)miroir(id)}
+function cote(id){const c=chaine(id);if(!c.length)return 1;const h=c.length>1?N(c[1]):N(id);return Math.sign(h.dx)||1}
+/* place proprement les bulles visibles, en gardant le côté et l'ordre choisis */
+function aligne(){
+  const H=20,L=64,top=D.focus||D.racine,t=i=>{const e=els.get(i);return{w:e?e.offsetWidth:150,h:(e?e.offsetHeight:44)+(kids(i).length?12:0)}};
+  const ouverts=i=>N(i).f?[]:kids(i);const ht=i=>{const k=ouverts(i);return Math.max(t(i).h,k.reduce((s,c)=>s+ht(c.id),0)+H*Math.max(0,k.length-1))};
+  const pose=(i,liste,s)=>{const tot=liste.reduce((a,c)=>a+ht(c.id),0)+H*Math.max(0,liste.length-1);let y=-tot/2;for(const c of liste){const h=ht(c.id);const dy=y+h/2,m=c.r&&mots.get(c.id),dx=s*(t(i).w/2+Math.max(L,m?m.offsetWidth+36:0)+t(c.id).w/2);y+=h+H;pose(c.id,ouverts(c.id),s);c.dx=dx;c.dy=dy}};
+  const k=ouverts(top);if(top===D.racine||!N(top).p){pose(top,k.filter(c=>c.dx>=0),1);pose(top,k.filter(c=>c.dx<0),-1)}else pose(top,k,cote(top));index()}
+function range(){avant();aligne();rendu();cadre();sauve()}
+function revele(id){if(D.focus&&!branche(D.focus).includes(id)&&!chaine(D.focus).includes(id))D.focus=null;chaine(id).forEach(i=>N(i).f=false);sel=id;apres();centre(id)}
+function centre(id){const p=pos.get(id),v=D.vue;v.z=Math.max(v.z,.8);v.x=scene.clientWidth/2-p.x*v.z;v.y=scene.clientHeight/2-p.y*v.z;vue()}
+function cadre(){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of vis){const p=pos.get(i),e=els.get(i),w=e.offsetWidth/2,h=e.offsetHeight/2;a=Math.min(a,p.x-w);c=Math.max(c,p.x+w);b=Math.min(b,p.y-h);d=Math.max(d,p.y+h)}
+  const W=scene.clientWidth,H=scene.clientHeight,z=Math.min(1.15,(W-110)/(c-a),(H-130)/(d-b));D.vue={z:Math.max(.12,z),x:0,y:0};D.vue.x=W/2-(a+c)/2*D.vue.z;D.vue.y=H/2-(b+d)/2*D.vue.z+8;vue()}
+function zoome(f,x=scene.clientWidth/2,y=scene.clientHeight/2){const v=D.vue,z=Math.min(2.5,Math.max(.12,v.z*f));v.x=x-(x-v.x)*z/v.z;v.y=y-(y-v.y)*z/v.z;v.z=z;vue();sauve()}
+
+/* ---------- nom de la bulle, écrit sur place ---------- */
+function edite(id,neuve){finEdition();const e=els.get(id);if(!e)return;edition=id;const t=e.firstChild;e.classList.add("edite");t.contentEditable="plaintext-only";t.dataset.neuve=neuve?1:"";t.focus();getSelection().selectAllChildren(t);vue()}
+function finEdition(garde=true){if(!edition)return;const id=edition,e=els.get(id);edition=null;if(!e||!N(id))return;const t=e.firstChild,x=t.textContent.replace(/\s+/g," ").trim(),neuve=t.dataset.neuve;t.removeAttribute("contenteditable");e.classList.remove("edite");
+  if(garde&&x&&x!==N(id).t){if(!neuve)avant();N(id).t=x;if(id===D.racine&&!neuve)document.title=x}
+  else if(neuve&&!x){const p=N(id).p,v=D.vue;D=JSON.parse(passe.pop());D.vue=v;sel=p}
+  t.textContent=N(id)?N(id).t:"";apres()}
+monde.addEventListener("focusout",e=>{if(edition&&e.target.classList.contains("t"))finEdition()});
+
+/* ---------- souris ---------- */
+const pt=e=>{const r=scene.getBoundingClientRect(),v=D.vue;return{x:(e.clientX-r.left-v.x)/v.z,y:(e.clientY-r.top-v.y)/v.z}};
+function sous(p,sauf){for(const i of[...vis].reverse()){if(sauf.has(i))continue;const q=pos.get(i),e=els.get(i);if(Math.abs(p.x-q.x)<e.offsetWidth/2&&Math.abs(p.y-q.y)<e.offsetHeight/2)return i}return null}
+/* trait le plus proche du point, à « marge » pixels d’écran près */
+function traitSous(p,marge){let m=marge/D.vue.z,t=null;for(const c of svg.children){const L=c.getTotalLength(),n=Math.max(8,Math.ceil(L/12));for(let i=0;i<=n;i++){const q=c.getPointAtLength(L*i/n),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<m){m=d;t=c}}}return t}
+function coupe(k){const n=N(k);
+  if(n&&n.p){const p=pos.get(k);applique(()=>{n.p=null;n.dx=p.x;n.dy=p.y;delete n.ci;delete n.r;delete n.rs;aPart.add(k);sel=k},`Trait supprimé. « ${n.t} » est maintenant à part.`)}
+  else{const l=D.liens.find(l=>"l"+l[0]+l[1]===k);if(l)applique(()=>{D.liens=D.liens.filter(x=>x!==l)},"Lien en pointillés supprimé.")}}
+let clic={id:null,t:0};
+/* deux doigts : zoom et déplacement */
+const doigts=new Map();let pince=null;
+const ecart=()=>{const[a,b]=[...doigts.values()],r=scene.getBoundingClientRect();return{d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top}};
+scene.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"||e.target.closest("#outils,#fil,#avis,#zoom,#aide,#doc,#trait"))return;if(e.isPrimary)doigts.clear();doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(doigts.size===2){e.stopImmediatePropagation();e.preventDefault();if(geste)lache(e,true);clic.id=null;scene.setPointerCapture(e.pointerId);pince={...ecart(),vx:D.vue.x,vy:D.vue.y,vz:D.vue.z};scene.classList.add("vif")}else if(doigts.size>2||pince)e.stopImmediatePropagation()},true);
+scene.addEventListener("pointermove",e=>{if(!doigts.has(e.pointerId))return;doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!pince)return;e.stopImmediatePropagation();if(doigts.size!==2)return;
+  const n=ecart(),z=Math.min(2.5,Math.max(.12,pince.vz*n.d/pince.d));D.vue={z,x:n.x-(pince.x-pince.vx)*z/pince.vz,y:n.y-(pince.y-pince.vy)*z/pince.vz};vue()},true);
+for(const t of["pointerup","pointercancel"])scene.addEventListener(t,e=>{if(!doigts.delete(e.pointerId)||!pince)return;e.stopImmediatePropagation();if(!doigts.size){pince=null;scene.classList.remove("vif");sauve()}},true);
+scene.addEventListener("pointerdown",e=>{
+  if(e.button!==0||e.target.closest("#outils,#fil,#avis,#zoom,#aide,#doc,#trait,.pli,.gdoc"))return;
+  const b=e.target.closest(".bulle");if(b&&edition===b.dataset.id)return;
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();finEdition();e.preventDefault();
+  fermeTrait();const p=pt(e);geste={mot:e.target.closest(".mot")?.dataset.k,x:e.clientX,y:e.clientY,pt:p,doigt:e.pointerType==="touch",bouge:false,type:!b||!els.has(b.dataset.id)?"fond":e.target.closest(".plus")?"tire":"bulle",id:b&&b.dataset.id,vx:D.vue.x,vy:D.vue.y};
+  if(geste.type==="tire")geste.cote=e.target.classList.contains("g")?-1:1;
+  if(geste.type==="bulle"){const n=N(geste.id);if(!n){geste=null;return}geste.dx=n.dx;geste.dy=n.dy;geste.sub=new Set(branche(n.id))}
+  scene.setPointerCapture(e.pointerId)});
+scene.addEventListener("pointermove",e=>{
+  if(!geste)return;const g=geste,mx=e.clientX-g.x,my=e.clientY-g.y;if(!g.bouge){if(Math.hypot(mx,my)<5)return;g.bouge=true;scene.classList.add("vif");if(g.type==="fond")scene.classList.add("pan");if(g.type==="bulle"){avant();if(sel!==g.id){sel=g.id;rendu()}}}
+  if(g.type==="fond"){D.vue.x=g.vx+mx;D.vue.y=g.vy+my;vue();return}
+  g.pt=pt(e);let c;
+  if(g.type==="bulle"){const n=N(g.id);n.dx=g.dx+mx/D.vue.z;n.dy=g.dy+my/D.vue.z;c=n.id===D.racine?null:sous(g.pt,g.sub);calcule()}else c=sous(g.pt,new Set([g.id]));
+  if(c!==g.cible){if(g.cible)els.get(g.cible)?.classList.remove("cible");if(c)els.get(c).classList.add("cible");g.cible=c}
+  positions()});
+function lache(e,annule){
+  if(!geste)return;const g=geste;geste=null;scene.classList.remove("vif","pan");if(g.cible)els.get(g.cible)?.classList.remove("cible");
+  if(g.type==="fond"){if(g.bouge){sauve();return}if(annule)return;const dbl=clic.id==="fond"&&Date.now()-clic.t<400;clic={id:"fond",t:Date.now()};
+    const proche=g.mot?null:traitSous(g.pt,g.doigt?22:10),tr=g.mot||proche&&proche.dataset.k;
+    if(dbl){clic.id=null;if(tr)coupe(tr);else ajoute(null,g.pt.x,g.pt.y);return}
+    if(sel){sel=null;rendu()}if(tr){const l=svg.querySelector(`[data-k="${tr}"]`);if(l){l.classList.add("vise");setTimeout(()=>l.classList.remove("vise"),1200)}tTrait=setTimeout(()=>montreTrait(tr),420)}return}
+  if(g.type==="tire"){if(annule){positions();return}
+    if(!g.bouge){sel=g.id;const k=kids(g.id).filter(c=>Math.sign(c.dx)===g.cote),d=k[k.length-1];ajoute(g.id,d?d.dx:g.cote*240,d?d.dy+85:0)}
+    else if(g.cible){connecte(g.id,g.cible);positions()}else{const a=pos.get(g.id);ajoute(g.id,g.pt.x-a.x,g.pt.y-a.y)}return}
+  if(g.bouge){const n=N(g.id);if(annule){n.dx=g.dx;n.dy=g.dy;passe.pop()}
+    else if(g.cible&&g.cible===n.p){n.dx=g.dx;n.dy=g.dy;passe.pop()}
+    else if(g.cible){const t=N(g.cible).t;n.dx=g.dx;n.dy=g.dy;const a=pos.get(g.id);rattache(g.id,g.cible);avis(`Rangée sous « ${t} ».`,"Annuler",()=>retour(passe,futur))}
+    else if(n.p===D.racine&&Math.sign(g.dx)&&Math.sign(n.dx)!==Math.sign(g.dx))miroir(n.id);
+    apres();return}
+  if(annule)return;
+  const dbl=clic.id===g.id&&Date.now()-clic.t<400;clic={id:g.id,t:Date.now()};
+  if(dbl){clic.id=null;sel=g.id;if(N(g.id).f&&kids(g.id).length)plie(g.id,false);else rendu();ouvreFiche()}else choisit(g.id)}
+scene.addEventListener("pointerup",e=>lache(e,false));scene.addEventListener("pointercancel",e=>lache(e,true));
+scene.addEventListener("wheel",e=>{if(e.target.closest("#aide,#doc,#trait"))return;e.preventDefault();const r=scene.getBoundingClientRect();zoome(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0016),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+monde.addEventListener("click",e=>{const g=e.target.closest(".gdoc");if(g){if(e.detail<2)ouvreDoc(N(g.closest(".bulle").dataset.id).gdoc);return}const p=e.target.closest(".pli");if(p){const id=p.parentElement.dataset.id;sel=id;plie(id)}});
+$("outils").addEventListener("click",e=>{const o=e.target.dataset.o;if(o==="fiche")ouvreFiche();if(o==="doc"){if(docDe===sel)fermeDoc();else montreDoc(sel)}if(o==="isoler")isole(sel);if(o==="nom")edite(sel);if(o==="inserer")insereAvant(sel);if(o==="suppr")supprime(sel)});
+
+/* ---------- clavier ---------- */
+addEventListener("keydown",e=>{
+  const c=e.ctrlKey||e.metaKey,a=document.activeElement,champ=a&&(a.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(a.tagName)),k=e.key.toLowerCase();
+  if($("dlg").open)return;
+  if(c&&k==="f"){e.preventDefault();$("recherche").focus();$("recherche").select();return}
+  if(c&&k==="s"){e.preventDefault();envoie();return}
+  if(edition){if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();const id=edition,suite=e.key==="Tab";finEdition();if(suite&&N(id))enfantAuto(id)}else if(e.key==="Escape"){const t=els.get(edition).firstChild;t.textContent="";finEdition(false)}return}
+  if(champ)return;
+  if(c&&k==="z"&&!e.shiftKey){e.preventDefault();retour(passe,futur);return}
+  if(c&&(k==="y"||k==="z")){e.preventDefault();retour(futur,passe);return}
+  if(c||a&&a.tagName==="BUTTON"&&(e.key==="Enter"||e.key===" "||e.key==="Tab")||!sel||!N(sel))return;
+  if(e.key==="Tab"){e.preventDefault();enfantAuto(sel)}
+  else if(e.key==="Enter"){e.preventDefault();N(sel).p&&sel!==D.focus?voisine():enfantAuto(sel)}
+  else if(e.key==="F2"){e.preventDefault();edite(sel)}
+  else if(e.key===" "){e.preventDefault();plie(sel)}
+  else if(e.key==="Delete")supprime(sel);
+  else if(e.key==="Escape"){sel=null;rendu()}
+});
+function voisine(){const n=N(sel),l=kids(n.p).filter(k=>Math.sign(k.dx)===Math.sign(n.dx)),s=l[l.indexOf(n)+1];ajoute(n.p,n.dx,s?(n.dy+s.dy)/2:n.dy+85)}
+
+/* ---------- fiche ---------- */
+const BONS={B:1,STRONG:1,I:1,EM:1,U:1,UL:1,OL:1,LI:1,P:1,BR:1,DIV:1,H3:1,A:1,MARK:1};
+function propre(h){const d=new DOMParser().parseFromString(h||"","text/html");const va=s=>{const f=document.createDocumentFragment();for(const n of s.childNodes){if(n.nodeType===3)f.append(n.data);else if(n.nodeType===1){if(/^(SCRIPT|STYLE|TITLE|META|LINK)$/.test(n.tagName))continue;
+  let t=n.tagName;if(/^H[1-6]$/.test(t))t="H3";if(t==="SPAN"&&/yellow|255, 226, 122/.test(n.style.backgroundColor))t="MARK";if(t==="TR")t="P";const c=va(n);if(t==="TD"||t==="TH"){f.append(c," ");continue}
+  if(BONS[t]){const x=document.createElement(t);if(t==="A"){if(!/^https?:/i.test(n.getAttribute("href")||"")){f.append(c);continue}x.href=n.href;x.title="Ctrl + clic pour ouvrir"}x.append(c);f.append(x)}else f.append(c)}}return f};const o=document.createElement("div");o.append(va(d.body));return o.innerHTML}
+function puces(box,choix,actif,fn){box.replaceChildren();for(const[k,t]of Object.entries(choix)){const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",actif(k));b.onclick=()=>fn(k);box.append(b)}}
+function haut(){const t=$("fTitre");t.style.height="auto";t.style.height=t.scrollHeight+"px"}
+let affiche=null;
+function fiche(){
+  if(!ouvert)return;const n=N(sel);if(!n){ferme();return}
+  const maj=(id,v)=>{const e=$(id);if(document.activeElement===e&&affiche===n.id)return;if(e.isContentEditable)e.innerHTML=propre(v);else e.value=v||""};
+  maj("fTitre",n.t);haut();maj("fExp",n.exp);maj("fNote",n.note);maj("fSrc",n.src);maj("fMontant",n.m==null?"":n.m!==0&&Math.abs(n.m)<1?fmt(n.m):n.m.toLocaleString("fr-FR",{maximumFractionDigits:6}));$("fMontant").setCustomValidity("");
+  if(affiche!==n.id)$("fiche").scrollTop=0;affiche=n.id;
+  puces($("fNat"),NAT,k=>n.nat===k,k=>{avant();n2().nat=n2().nat===k?undefined:k;apres()});
+  puces($("fLev"),LEV,k=>(n.lev||[]).includes(k),k=>{avant();const m=n2(),l=m.lev||[];m.lev=l.includes(k)?l.filter(x=>x!==k):[...l,k];apres()});
+  const c=$("fCoul");c.replaceChildren();TEINTES.forEach((t,i)=>{const b=document.createElement("button");b.style.background=t;b.setAttribute("aria-label","Couleur "+(i+1));b.setAttribute("aria-pressed",teinte(n)===t);b.onclick=()=>{avant();n2().c=t;apres()};c.append(b)});
+  sousBulles(n);
+  const r=$("fRel");r.replaceChildren();const li=D.liens.filter(l=>l.includes(n.id));$("bRel").hidden=!li.length;
+  for(const l of li){const o=l[0]===n.id?l[1]:l[0],x=ligne(r,N(o).t,()=>revele(o)),b=document.createElement("button");b.className="x";b.textContent="Délier";b.onclick=()=>{avant();D.liens=D.liens.filter(m=>m!==l&&!(m[0]===l[0]&&m[1]===l[1]));apres()};if(l[2]){const e=document.createElement("span");e.textContent=(l[0]===n.id?"":"← ")+l[2];x.append(e)}x.append(b)}
+  sources()}
+const n2=()=>N(sel);
+function ligne(ul,t,fn){const x=document.createElement("li"),b=document.createElement("button");b.textContent=t||"Sans nom";b.onclick=fn;x.append(b);ul.append(x);return x}
+function sousBulles(n){const u=$("fSous"),k=kids(n.id),q=$("fBilan");u.replaceChildren();$("bSous").hidden=!k.length;let s=0,nb=0,ex=0,nx=0;for(const c of k){const x=ligne(u,c.t,()=>revele(c.id)),v=valeur(c.id);const h=horsSomme(n,c);if(h)nx++;if(v!=null){if(h)ex+=v;else{s+=v;nb++}const e=document.createElement("span");e.textContent=fmt(v);x.append(e)}}
+  q.className="bilan";q.textContent="";if(nb){q.textContent=`Total des sous-bulles : ${fmt(s)}`+(nb+nx<k.length?` (${k.length-nb-nx} sans montant)`:"")+(ex&&n.m==null?".":"");if(n.m!=null){const d=+(n.m-s).toFixed(6);if(Math.abs(d)<.05)q.textContent+=". Le compte est bon.";else{q.classList.add("ecart");q.textContent+=d>0?`. Il manque ${fmt(d)} pour atteindre ${fmt(n.m)}.`:`. C’est ${fmt(-d)} de plus que ${fmt(n.m)}.`}}}if(ex)q.textContent+=` Non compté (pas un achat, ou à ne pas additionner) : ${fmt(ex)}.`}
+function sources(){const l=$("fLiens");l.replaceChildren();for(const u of(N(sel).src||"").match(/https?:\/\/[^\s<>"]+/g)||[]){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener noreferrer";a.textContent=u;l.append(a)}}
+/* ---------- lien Google Doc : petite fenêtre près de la bulle, et même champ dans la fiche ---------- */
+let docDe=null;
+function litDoc(s){s=s.trim();if(/^(docs|drive)\.google\.com\//i.test(s))s="https://"+s;const m=s.match(/^https:\/\/(docs|drive)\.google\.com\/[\w\-.~\/?#=&%+:,@!]+$/i);return m?s:null}
+async function ouvreDoc(u){if(!litDoc(u||""))return;if(enLigne){window.open(u,"_blank","noopener");return}let ok=false;try{ok=(await api("POST","ouvrir",{body:u})).ok}catch{}if(!ok)window.open(u,"_blank","noopener")}
+for(const z of document.querySelectorAll(".zdoc")){
+  z.innerHTML='<input class="champ" aria-label="Lien Google Doc" placeholder="Collez ici le lien du document" autocomplete="off" spellcheck="false"><p role="alert" hidden>Ce n’est pas un lien Google Doc : il commence par https://docs.google.com/</p><button class="ok">Ouvrir le document</button><button class="neuf">Créer un Google Doc</button><a class="dos" target="_blank" rel="noopener" hidden>Dossier de la bulle dans Drive</a>';
+  const[i,p,o,c]=z.children;
+  c.title=enLigne?"Crée le document dans le dossier Drive de la bulle":"";
+  i.addEventListener("input",()=>{const n=N(sel);if(!n)return;const v=litDoc(i.value),vide=!i.value.trim();p.hidden=vide||!!v;if(!v&&!vide)return;if((v||undefined)===n.gdoc)return;avant("gdoc"+sel);if(v)n.gdoc=v;else delete n.gdoc;rendu();sauve()});
+  i.addEventListener("focus",()=>i.select());
+  i.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();i.blur();fermeDoc()}});
+  o.onclick=()=>ouvreDoc(N(sel).gdoc);c.onclick=()=>enLigne?creeDocBulle():ouvreDoc("https://docs.google.com/document/create")}
+function docs(){if(docDe&&docDe!==sel)docDe=null;const n=N(sel);if(n)for(const z of document.querySelectorAll(".zdoc")){const[i,p,o,c,a]=z.children,f=infoDrive&&infoDrive.dossiers&&infoDrive.dossiers[sel];a.hidden=!f;if(f)a.href=lienDossier(f);if(document.activeElement!==i||z.dataset.id!==sel){i.value=n.gdoc||"";p.hidden=true}z.dataset.id=sel;o.hidden=!n.gdoc;c.hidden=!!n.gdoc}placeDoc()}
+function montreDoc(id){fermeTrait();docDe=id;docs();$("doc").querySelector("input").focus()}
+function fermeDoc(){docDe=null;placeDoc()}
+$("docX").onclick=fermeDoc;
+function placeDoc(){const d=$("doc"),e=docDe&&docDe===sel&&!edition&&vis.has(docDe)&&els.get(docDe);if(!e){d.style.display="none";return}d.style.display="block";
+  const v=D.vue,p=pos.get(docDe),x=p.x*v.z+v.x,y=p.y*v.z+v.y,h=e.offsetHeight/2*v.z+18,W=scene.clientWidth,H=scene.clientHeight;let t=y+h;if(t+d.offsetHeight>H-64)t=y-h-d.offsetHeight;
+  d.style.left=Math.max(10,Math.min(W-d.offsetWidth-10,x-d.offsetWidth/2))+"px";d.style.top=Math.max(10,Math.min(H-d.offsetHeight-64,t))+"px"}
+/* décale la vue si la fiche cache la bulle ou ses sous-bulles */
+function degage(id){const v=D.vue,l=[id,...kids(id).map(k=>k.id).filter(i=>vis.has(i))],W=scene.clientWidth,b=i=>{const x=pos.get(i).x*v.z+v.x,w=els.get(i).offsetWidth*v.z/2;return[x-w,x+w]};
+  const d=Math.max(...l.map(i=>b(i)[1]))+30-W;if(d>0)v.x-=Math.max(0,Math.min(d,b(id)[0]-30));vue();sauve()}
+function ouvreFiche(){ouvert=true;document.body.classList.add("ouvert");fiche();degage(sel)}
+function ferme(){ouvert=false;affiche=null;document.body.classList.remove("ouvert");vue()}
+$("fermer").onclick=ferme;
+const saisie=(id,fn)=>$(id).addEventListener("input",()=>{if(!N(sel))return;avant(id+sel);fn(N(sel),$(id));rendu();sauve()});
+saisie("fTitre",(n,e)=>{n.t=e.value.replace(/\n/g," ");haut()});saisie("fExp",(n,e)=>n.exp=propre(e.innerHTML));saisie("fNote",(n,e)=>n.note=propre(e.innerHTML));saisie("fSrc",(n,e)=>{n.src=e.value;sources()});
+$("fTitre").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
+$("fMontant").addEventListener("change",e=>{const v=litMontant(e.target.value);if(v===undefined){e.target.setCustomValidity("Écrivez un nombre, par exemple 133,4 ou 950 M€.");e.target.reportValidity();return}e.target.setCustomValidity("");avant();if(v==null)delete N(sel).m;else N(sel).m=v;e.target.blur();apres()});
+$("fMontant").addEventListener("input",e=>e.target.setCustomValidity(""));
+$("fMontant").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+for(const b of document.querySelectorAll(".barre")){for(const[t,ti,fn]of[["G","Gras (Ctrl + B)","bold"],["Titre","Sous-titre","formatBlock"],["Liste","Liste à puces","insertUnorderedList"],["Surligner","Surligner","hiliteColor"]]){const x=document.createElement("button");x.textContent=t;x.title=ti;if(t==="G")x.style.fontWeight=700;
+  x.onmousedown=e=>{e.preventDefault();const z=$(b.dataset.pour);if(document.activeElement!==z)z.focus();let v=null;
+    if(fn==="formatBlock")v=document.queryCommandValue("formatBlock")==="h3"?"div":"h3";if(fn==="hiliteColor"){document.execCommand("styleWithCSS",false,true);const s=getSelection().anchorNode,m=s&&(s.nodeType===1?s:s.parentElement);v=m&&(m.closest("mark")||/255, 226, 122/.test(m.style.backgroundColor))?"#fffffe":"#ffe27a";
+      const mk=m&&m.closest("mark");if(mk&&z.contains(mk)){mk.replaceWith(...mk.childNodes);z.dispatchEvent(new Event("input"));return}}
+    document.execCommand(fn,false,v);document.execCommand("styleWithCSS",false,false)};b.append(x)}}
+for(const id of["fExp","fNote"]){const z=$(id);
+  z.addEventListener("paste",e=>{e.preventDefault();const h=e.clipboardData.getData("text/html"),t=e.clipboardData.getData("text/plain");if(h)document.execCommand("insertHTML",false,propre(h));else document.execCommand("insertText",false,t)});
+  z.addEventListener("drop",e=>e.preventDefault());
+  z.addEventListener("click",e=>{const a=e.target.closest("a");if(a&&e.ctrlKey)window.open(a.href,"_blank","noopener")})}
+$("poignee").addEventListener("pointerdown",e=>{const p=e.currentTarget;p.setPointerCapture(e.pointerId);p.onpointermove=m=>{const w=Math.max(320,Math.min(innerWidth*.65,innerWidth-m.clientX));$("fiche").style.width=w+"px";memo.largeur=w;vue()};p.onpointerup=()=>p.onpointermove=null});
+if(+memo.largeur)$("fiche").style.width=Math.min(+memo.largeur,innerWidth*.65)+"px";
+
+/* ---------- barre du haut ---------- */
+let tAvis;function avis(t,b,fn,plus=[]){const a=$("avis"),s=document.createElement("span");s.textContent=t;a.replaceChildren(s);a.classList.toggle("long",t.length>110);for(const[l,f]of b?[...plus,[b,fn]]:[]){const x=document.createElement("button");x.textContent=l;x.onclick=()=>{a.style.display="none";f()};a.append(x)}a.style.display="flex";clearTimeout(tAvis);tAvis=setTimeout(()=>a.style.display="none",plus.length?14000:b?7000:3500)}
+$("annuler").onclick=()=>retour(passe,futur);$("retablir").onclick=()=>retour(futur,passe);$("ranger").onclick=range;$("libre").onclick=bulleLibre;
+$("auto").onclick=()=>{avant();D.auto=!D.auto;apres();if(D.auto)cadre()};
+const tous=v=>{for(const i of branche(D.focus||D.racine))if(kids(i).length)N(i).f=v;apres();cadre()};
+$("toutPlier").onclick=()=>tous(true);$("toutDeplier").onclick=()=>{tous(false);if(!D.auto)chevauche(D.focus||D.racine)};
+$("filtre").onchange=e=>{filtre=e.target.value;rendu()};
+$("zp").onclick=()=>zoome(1.25);$("zm").onclick=()=>zoome(.8);$("zt").onclick=()=>{cadre();sauve()};
+$("voirAide").onclick=()=>{const a=$("aide");a.hidden=!a.hidden};$("okAide").onclick=()=>{$("aide").hidden=true;memo.aide=1};if(memo.aide)$("aide").hidden=true;
+const plat=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let rQ="",rI=0;
+$("recherche").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";e.target.blur()}if(e.key!=="Enter")return;const q=plat(e.target.value.trim());if(!q)return;const l=Object.values(D.nodes).filter(n=>plat([n.t,texteBrut(n.exp),texteBrut(n.note),n.src].join(" ")).includes(q)).sort((a,b)=>plat(b.t).includes(q)-plat(a.t).includes(q));
+  if(!l.length){avis("Aucune bulle ne contient ce texte.");return}rI=q===rQ?(rI+1)%l.length:0;rQ=q;revele(l[rI].id);avis(`Résultat ${rI+1} sur ${l.length}.`+(l.length>1?" Entrée pour le suivant.":""))});
+const ech=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("copier").onclick=async()=>{let h="",t="";const va=(id,p)=>{const n=N(id),g=Math.min(6,p+1),i=[n.m!=null?fmt(n.m):"",n.nat?NAT[n.nat]:"",...(n.lev||[]).map(l=>LEV[l]),n.p&&n.r?(n.rs?`« ${N(n.p).t} » ${n.r} cette bulle`:`${n.r} « ${N(n.p).t} »`):""].filter(Boolean).join(" · ");h+=`<h${g}>${ech(n.t)}</h${g}>`+(i?`<p><b>${ech(i)}</b></p>`:"")+(n.exp||"")+(texteBrut(n.note)?`<p><i>Mes notes</i></p>${n.note}`:"")+(n.gdoc?`<p><a href="${ech(n.gdoc)}">Google Doc</a></p>`:"")+(n.src?`<p>Sources : ${ech(n.src)}</p>`:"");
+    t+="  ".repeat(p)+"- "+n.t+(i?` (${i})`:"")+"\n";kids(id).forEach(k=>va(k.id,p+1))};if(D.focus)va(D.focus,0);else Object.values(D.nodes).filter(n=>!n.p).forEach(n=>va(n.id,0));
+  try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([t],{type:"text/plain"})})]);avis(D.focus?"Plan de la branche copié. Collez-le dans Word.":"Plan copié. Collez-le dans Word.")}catch{avis("La copie a échoué. Cliquez dans la carte puis réessayez.")}};
+
+/* ---------- enregistrement ---------- */
+let tSauve,sale=false,enCours=false,conflit=false;
+const api=(m,q,o={})=>enLigne?apiGoogle(m,q,o):fetch("/api/"+q,{method:m,...o,headers:{"X-Carte":"1",...(o.headers||{})}});
+function apiGoogle(m,q,o){const[a,n]=q.split("?nom=");return appel("carte",m,a,n?decodeURIComponent(n):"",o.body||"",(o.headers||{})["X-Rev"]||"").then(r=>({ok:r.code===200,status:r.code,text:async()=>r.texte,json:async()=>JSON.parse(r.texte),headers:{get:()=>r.rev}}))}
+function etat(t,err){$("etat").textContent=t;$("etat").className=err?"err":""}
+function sauve(){sale=true;try{memo["secours:"+nom]=JSON.stringify({rev,D})}catch{}if(!conflit)etat("Enregistrement…");clearTimeout(tSauve);tSauve=setTimeout(envoie,enLigne?1500:400)}
+async function envoie(){
+  if(enCours||!sale||conflit)return;enCours=true;sale=false;const n=nom;clearTimeout(tSauve);
+  try{const r=await api("PUT","carte?nom="+encodeURIComponent(n),{body:JSON.stringify(D),headers:{"X-Rev":rev}});
+    if(r.status===409){conflit=true;sale=true;etat("Carte modifiée dans une autre fenêtre",true);const a=$("avis");avis("Cette carte a été modifiée dans une autre fenêtre.","Charger l’autre version",()=>{delete memo["secours:"+n];conflit=sale=false;charge(n)});clearTimeout(tAvis);return}
+    if(!r.ok)throw 0;rev=await r.text();if(!sale){delete memo["secours:"+n];etat("Enregistré");planifieDrive()}else{try{memo["secours:"+n]=JSON.stringify({rev,D})}catch{}}}
+  catch{sale=true;etat(enLigne?"Non enregistré : vérifiez la connexion":"Non enregistré : rouvrez le programme",true);tSauve=setTimeout(envoie,4000);return}
+  finally{enCours=false}
+  if(sale)tSauve=setTimeout(envoie,300)}
+addEventListener("pagehide",()=>{if(sale)try{memo["secours:"+nom]=JSON.stringify({rev,D})}catch{}});
+async function charge(n){
+  const r=await api("GET","carte?nom="+encodeURIComponent(n));if(!r.ok)throw Error("lecture");let d=await r.json();rev=r.headers.get("X-Rev");nom=n;sale=false;conflit=false;let repris=false;
+  try{const s=JSON.parse(memo["secours:"+n]||"null");if(s&&s.rev===rev&&s.D&&s.D.nodes){d=s.D;repris=true}}catch{}
+  if(!d.nodes||!d.nodes[d.racine])throw Error("format");
+  D=d;D.liens=D.liens||[];for(const i in D.nodes)if(D.nodes[i].p&&!D.nodes[D.nodes[i].p])D.nodes[i].p=D.racine;
+  passe=[];futur=[];sel=null;edition=null;fermeTrait();ferme0();memo.derniere=n;document.title=D.titre||n;$("choixCarte").value=n;
+  const v=D.vue;D.vue=v||{x:0,y:0,z:1};rendu();if(!v)cadre();else{/* la fenêtre a pu changer de taille */const r=D.focus||D.racine,p=pos.get(r),x=p.x*v.z+v.x,y=p.y*v.z+v.y;if(x<0||y<0||x>scene.clientWidth||y>scene.clientHeight)cadre()}
+  etat("Enregistré");if(repris){sauve();avis("Vos dernières modifications ont été récupérées.")}else planifieDrive(1500)}
+/* ---------- miroir dans Google Drive (version en ligne) ---------- */
+let infoDrive=null,tDrive,enDrive=false,faitDrive=null,carteDrive=null;
+const lienDossier=f=>"https://drive.google.com/drive/folders/"+f;
+function etatDrive(t,c){const b=$("drive");b.hidden=false;b.textContent=t;b.className="b"+(c?" "+c:"")}
+function planifieDrive(t=6000){if(!enLigne)return;clearTimeout(tDrive);tDrive=setTimeout(lanceDrive,t)}
+function lanceDrive(){
+  if(!D)return;if(enDrive||sale||enCours||conflit){planifieDrive(4000);return}
+  const s=instant(),n=nom;if(s===faitDrive&&n===carteDrive)return;enDrive=true;etatDrive("Drive : mise à jour…");
+  appel("miroir",n).then(r=>{enDrive=false;if(n!==nom){planifieDrive(500);return}
+      if(r.code===423){planifieDrive(15000);return}if(r.code!==200){etatDrive("Drive : erreur","err");return}
+      infoDrive=r;carteDrive=n;relieDocs(r.liens);docs();if(r.suite){planifieDrive(500);etatDrive("Drive : mise à jour…");return}
+      faitDrive=s;etatDrive("Drive à jour","ok");if(r.nouveau)avis("Un document pour NotebookLM a été créé dans votre Drive. Ajoutez-le une fois comme source dans NotebookLM.","Comment faire",aideDrive)}
+    ,e=>{enDrive=false;console.error(e);etatDrive("Drive : erreur","err");planifieDrive(60000)})}
+/* documents créés par le Drive pour les bulles qui n’en avaient pas */
+function relieDocs(l){let k=0;for(const i in l||{}){const b=N(i);if(b&&!b.gdoc){b.gdoc=l[i];k++}}if(k){rendu();if(ouvert)fiche();sauve();avis(k>1?`${k} Google Docs créés, un dans le dossier de chaque bulle.`:"Google Doc créé dans le dossier de la bulle.")}}
+function aideDrive(){if(!infoDrive){avis("Le dossier Drive n’est pas encore prêt.");return}const t=infoDrive.tomes||[],l=[["Ouvrir le dossier",()=>window.open(lienDossier(infoDrive.racine),"_blank","noopener")]];
+  if(t.length)l.push(["Document NotebookLM",()=>window.open("https://docs.google.com/document/d/"+t[0]+"/edit","_blank","noopener")]);
+  avis(`La carte est recopiée dans votre Drive, une bulle par dossier. NotebookLM lit ${t.length>1?`les ${t.length} documents « pour NotebookLM »`:"le document « pour NotebookLM »"} : ajoutez-${t.length>1?"les":"le"} une seule fois comme source, il${t.length>1?"s":""} se mettr${t.length>1?"ont":"a"} à jour tout seul${t.length>1?"s":""}.`+(infoDrive.illisibles?` ${infoDrive.illisibles} document${infoDrive.illisibles>1?"s":""} ne peu${infoDrive.illisibles>1?"vent":"t"} pas être lu${infoDrive.illisibles>1?"s":""} : ajoutez-les directement à NotebookLM.`:""),"Ouvrir NotebookLM",()=>window.open("https://notebooklm.google.com/","_blank","noopener"),l);clearTimeout(tAvis);tAvis=setTimeout(()=>$("avis").style.display="none",20000)}
+$("drive").onclick=()=>{if($("drive").classList.contains("err")){faitDrive=null;lanceDrive();return}aideDrive()};
+async function creeDocBulle(){const id=sel,n=nom;if(!id)return;finEdition();await envoie();if(sale){avis("Attendez la fin de l’enregistrement, puis réessayez.");return}
+  const w=window.open("","_blank");avis("Création du document dans le dossier de la bulle…");
+  appel("creeDoc",n,id).then(r=>{if(r.code!==200){if(w)w.close();avis(r.code===423?"Le Drive est occupé : réessayez dans un instant.":"Le document n’a pas pu être créé.");return}
+      if(n===nom){relieDocs(r.liens);if(N(id)&&!N(id).gdoc){N(id).gdoc=r.url;rendu();if(ouvert)fiche();sauve()}}if(w){w.location.href=r.url;avis("Document créé dans le dossier de la bulle.")}else avis("Document créé dans le dossier de la bulle.","L’ouvrir",()=>window.open(r.url,"_blank","noopener"))}
+    ,e=>{if(w)w.close();console.error(e);avis("Le document n’a pas pu être créé.")})}
+function ferme0(){ouvert=false;affiche=null;document.body.classList.remove("ouvert")}
+async function liste(){const l=await(await api("GET","cartes")).json();$("choixCarte").replaceChildren(...l.map(n=>new Option(n,n)));return l}
+$("choixCarte").onchange=async e=>{const n=e.target.value;finEdition();await envoie();if(sale){e.target.value=nom;return}charge(n).catch(()=>{avis("Cette carte est illisible. Une copie se trouve dans le dossier « sauvegardes ».");$("choixCarte").value=nom})};
+$("nouvelle").onclick=()=>{$("dNom").value="";$("dlg").showModal()};
+$("dlg").addEventListener("close",async()=>{if($("dlg").returnValue!=="oui")return;$("dlg").returnValue="";const t=$("dNom").value.trim(),f=t.replace(/[\\/:*?"<>|\x00-\x1f]/g," ").replace(/\s+/g," ").replace(/[. ]+$/,"").trim();if(!f)return;await envoie();if(sale)return;
+  const r=await api("PUT","carte?nom="+encodeURIComponent(f),{body:JSON.stringify(vierge(t)),headers:{"X-Rev":"nouveau"}});if(r.status===409){avis("Une carte porte déjà ce nom.");return}if(!r.ok){avis("La carte n’a pas pu être créée.");return}await liste();await charge(f)});
+$("dNom").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("dlg").close("oui")}});
+if(!enLigne)setInterval(()=>api("GET","vivant").catch(()=>{}),20000);
+else{$("importer").hidden=false;
+  /* retour sur la page : reprend ce qui a été modifié depuis un autre appareil */
+  document.addEventListener("visibilitychange",async()=>{if(document.hidden){finEdition();envoie();return}if(!D||sale||enCours||conflit)return;const n=nom;try{const r=await api("REV","carte?nom="+encodeURIComponent(n));if(r.ok&&await r.text()!==rev&&!sale&&!enCours&&n===nom){await charge(n);avis("Carte mise à jour depuis un autre appareil.")}}catch{}})}
+$("importer").onclick=()=>$("fichier").click();
+$("fichier").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let d;try{d=JSON.parse(await f.text());if(!d.nodes[d.racine])throw 0}catch{avis("Ce fichier n’est pas une carte mentale.");return}
+  const n=f.name.replace(/\.json$/i,"").trim().slice(0,100),q="carte?nom="+encodeURIComponent(n);finEdition();await envoie();if(sale||enCours){avis("Attendez la fin de l’enregistrement, puis réessayez.");return}
+  const met=async v=>{etat("Importation…");try{const r=await api("PUT",q,{body:JSON.stringify(d),headers:{"X-Rev":v}});if(r.status===409){etat("Enregistré");avis(`La carte « ${n} » existe déjà ici.`,"La remplacer",async()=>{try{met(await(await api("REV",q)).text())}catch{etat("Importation impossible",true)}});return}if(!r.ok)throw 0;delete memo["secours:"+n];await liste();await charge(n);avis("Carte importée.")}catch{etat("Importation impossible",true)}};met("nouveau")};addEventListener("resize",()=>D&&vue());
+(async()=>{try{const l=await liste();let n=l.includes(memo.derniere)?memo.derniere:l.includes("Commande publique")?"Commande publique":l[0];
+  if(!n){n="Commande publique";await api("PUT","carte?nom="+encodeURIComponent(n),{body:JSON.stringify(vierge(n)),headers:{"X-Rev":"nouveau"}});await liste()}await charge(n)}catch(e){etat(enLigne?"Impossible de lire la carte : rechargez la page":"Impossible de lire la carte : fermez puis rouvrez le programme",true);console.error(e)}})();
+</script>
+</body>
+</html>
