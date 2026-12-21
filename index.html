@@ -157,6 +157,7 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
       <dt>+ vers une bulle</dt><dd>raccorde les deux bulles ; le message qui suit permet d’inverser, d’insérer entre deux niveaux ou de mettre en pointillés</dd>
       <dt>Double-clic</dt><dd>déplie la bulle et ouvre sa fiche</dd>
       <dt>Pastille</dt><dd>replie ou déplie ; le nombre indique les bulles cachées</dd>
+      <dt>Trait « fait suite à »</dt><dd>clic sur un trait, puis « fait suite à » : la bulle devient l’étape suivante de la ligne. Replier une étape cache ses détails, la ligne continue</dd>
       <dt>Glisser une bulle</dt><dd>la déplace avec sa branche ; sur une autre bulle, la range dessous</dd>
       <dt>Glisser le fond</dt><dd>déplace la vue ; la molette ou deux doigts zooment</dd>
       <dt>Nouvelle bulle</dt><dd>ou double-clic au vide : crée une bulle à part, à raccorder ensuite</dd>
@@ -221,12 +222,13 @@ function vierge(t){return{format:1,titre:t,racine:"r",nodes:{r:{id:"r",p:null,t,
 function index(){enf=new Map();for(const n of Object.values(D.nodes))if(n.p){if(!enf.has(n.p))enf.set(n.p,[]);enf.get(n.p).push(n)}for(const l of enf.values())l.sort((a,b)=>a.dy-b.dy)}
 const kids=id=>enf.get(id)||[];
 function chaine(id){const r=[];let n=N(id);while(n&&n.p){n=N(n.p);r.unshift(n.id)}return r}
+function cachees(id){const s=kids(id).find(k=>k.suite);return branche(id).length-1-(s?branche(s.id).length:0)}
 function branche(id){const r=[id];for(let i=0;i<r.length;i++)for(const k of kids(r[i]))r.push(k.id);return r}
 function calcule(){
   index();pos=new Map();vis=new Set();
   const place=(n,x,y)=>{pos.set(n.id,{x,y});for(const k of kids(n.id))place(k,x+k.dx,y+k.dy)};
   const roots=Object.values(D.nodes).filter(n=>!n.p);roots.forEach(n=>place(n,n.dx,n.dy));
-  const montre=n=>{vis.add(n.id);if(!n.f)kids(n.id).forEach(montre)};
+  const montre=n=>{vis.add(n.id);(n.f?kids(n.id).filter(k=>k.suite):kids(n.id)).forEach(montre)};
   if(D.focus&&!N(D.focus))D.focus=null;
   if(D.focus){chaine(D.focus).forEach(i=>vis.add(i));montre(N(D.focus));roots.forEach(n=>{if(aPart.has(n.id))montre(n)})}else roots.forEach(montre);
 }
@@ -265,7 +267,7 @@ function rendu(){
     if(n.nat)tag(NAT[n.nat],n.nat);for(const l of n.lev||[])tag(LEVC[l],l);if(texteBrut(n.note))tag("Notes");if(n.gdoc){tag("Google Doc","gdoc");et.lastChild.title="Ouvrir le document"}
     et.hidden=!et.childElementCount;
     const k=kids(id).length;pli.hidden=!k||foc.has(id);pli.style.display=pli.hidden?"none":"";
-    pli.className="pli"+(n.f?" ferme":"");pli.textContent=n.f?branche(id).length-1:"−";pli.setAttribute("aria-label",n.f?"Déplier":"Replier");
+    pli.className="pli"+(n.f?" ferme":"");pli.textContent=n.f?cachees(id):"−";pli.setAttribute("aria-label",n.f?"Déplier":"Replier");
     if(neuf){const p=n.p&&pos.get(n.p)||pos.get(id);met(e,p);e.style.opacity=0;e.offsetWidth;e.style.opacity=""}
   }
   positions();boutons();docs();remplitTrait();
@@ -279,7 +281,7 @@ function positions(){
   const mot=(k,x,y,c,op)=>{const i=infoTrait(k);let e=mots.get(k);if(!i||!i.r){return}lus.add(k);if(!e){e=document.createElement("div");e.className="mot";e.dataset.k=k;e.title="Cliquer pour modifier";$("mots").append(e);mots.set(k,e)}
     const t=i.r+fleche(i);if(e.textContent!==t)e.textContent=t;e.style.setProperty("--c",c);e.style.opacity=op;met(e,{x,y})};
   for(const id of vis){const n=N(id);if(!n.p||!vis.has(n.p))continue;const a=pos.get(n.p),b=pos.get(id);
-    trace(id,`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,teinte(n),n.p===D.racine?4:2.5,"",correspond(n)?1:.2);if(n.r){const m=milieu(n.p,id);mot(id,m.x,m.y,teinte(n),correspond(n)?1:.2)}}
+    trace(id,`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,teinte(n),n.suite?5:n.p===D.racine?4:2.5,"",correspond(n)?1:.2);if(n.r&&!n.suite){const m=milieu(n.p,id);mot(id,m.x,m.y,teinte(n),correspond(n)?1:.2)}}
   for(const[a,b]of D.liens)if(vis.has(a)&&vis.has(b)){const p=pos.get(a),q=pos.get(b),dx=q.x-p.x,dy=q.y-p.y;
     trace("l"+a+b,`M${p.x} ${p.y}C${p.x+dx*.3-dy*.2} ${p.y+dy*.3+dx*.2} ${p.x+dx*.7-dy*.2} ${p.y+dy*.7+dx*.2} ${q.x} ${q.y}`,"#5b6783",2,"7 6",1);mot("l"+a+b,(p.x+q.x)/2-dy*.15,(p.y+q.y)/2+dx*.15,"#5b6783",1)}
   if(geste&&geste.type==="tire"){const a=pos.get(geste.id),b=geste.pt;trace("tmp",`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,"#1f7a4d",3,"",1)}
@@ -298,14 +300,14 @@ function boutons(){
 
 /* ---------- mots écrits sur les traits ---------- */
 /* trait plein : mots dans la sous-bulle (n.r), lus « sous-bulle → bulle », ou l’inverse si n.rs ; pointillés : [a,b,mots], lus a → b */
-const MOTS=["fait partie de","finance","encadre","contrôle","dépend de","entraîne","contredit",PAS_SOMME],SANS_SENS=["contredit",PAS_SOMME],mots=new Map();
+const SUITE="fait suite à",MOTS=["fait partie de",SUITE,"finance","encadre","contrôle","dépend de","entraîne","contredit",PAS_SOMME],SANS_SENS=["contredit",PAS_SOMME,SUITE],mots=new Map();
 let traitDe=null,tTrait;
-function infoTrait(k){const n=k&&N(k);if(n)return n.p?{n,de:n.rs?n.p:k,vers:n.rs?k:n.p,r:n.r||""}:null;const l=k&&D.liens.find(l=>"l"+l[0]+l[1]===k);return l?{l,de:l[0],vers:l[1],r:l[2]||""}:null}
+function infoTrait(k){const n=k&&N(k);if(n)return n.p?{n,de:n.rs?n.p:k,vers:n.rs?k:n.p,r:n.suite?SUITE:n.r||""}:null;const l=k&&D.liens.find(l=>"l"+l[0]+l[1]===k);return l?{l,de:l[0],vers:l[1],r:l[2]||""}:null}
 function fleche(i){if(SANS_SENS.includes(i.r))return"";const a=pos.get(i.de),b=pos.get(i.vers),x=b.x-a.x,y=b.y-a.y;return" "+(Math.abs(x)>=Math.abs(y)?x<0?"←":"→":y<0?"↑":"↓")}
 /* point du trait au milieu de l’espace libre entre les deux bulles */
 function milieu(p,c){const a=pos.get(p),b=pos.get(c),s=Math.sign(b.x-a.x)||1,g=a.x+s*els.get(p).offsetWidth/2,d=b.x-s*els.get(c).offsetWidth/2;if((d-g)*s<=0)return{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
   const x=(g+d)/2,f=t=>1.5*t*(1-t)+t*t*t,v=(x-a.x)/(b.x-a.x);let u=0,w=1;for(let i=0;i<18;i++){const t=(u+w)/2;f(t)<v?u=t:w=t}return{x,y:a.y+(b.y-a.y)*(3*u*u-2*u*u*u)}}
-function nomme(r){const i=infoTrait(traitDe);r=r.replace(/\s+/g," ").trim();if(!i||r===i.r)return;avant();if(i.n){if(r)i.n.r=r;else{delete i.n.r;delete i.n.rs}}else{i.l.length=2;if(r)i.l.push(r)}apres()}
+function nomme(r){const i=infoTrait(traitDe);r=r.replace(/\s+/g," ").trim();if(!i||r===i.r)return;avant();if(i.n){delete i.n.suite;if(r===SUITE){i.n.suite=1;i.n.r=PAS_SOMME;delete i.n.rs}else if(r)i.n.r=r;else{delete i.n.r;delete i.n.rs}}else{i.l.length=2;if(r)i.l.push(r)}if(r===SUITE&&!D.auto){rendu();aligne(i.n.p)}apres()}
 function montreTrait(k){if(!infoTrait(k))return;docDe=null;traitDe=k;remplitTrait();vue()}
 function fermeTrait(){clearTimeout(tTrait);if(!traitDe)return;if(document.activeElement===$("tLibre"))$("tLibre").blur();traitDe=null;placeTrait()}
 function remplitTrait(){const i=infoTrait(traitDe);if(!i){traitDe=null;placeTrait();return}
@@ -329,16 +331,19 @@ function ajoute(p,dx,dy,t=""){const id=uid();avant();D.nodes[id]={id,p,t,dx,dy};
 function enfantAuto(p){const k=kids(p),der=k[k.length-1],n=N(p),cote=der?Math.sign(der.dx)||1:n.p?Math.sign(n.dx)||1:1;ajoute(p,cote*Math.max(240,der?Math.abs(der.dx):0),der?der.dy+85:0)}
 function apres(){if(D.auto){rendu();aligne()}rendu();if(ouvert)fiche();sauve()}
 function supprime(id){if(!id||id===D.racine)return;avant();const l=branche(id),p=N(id).p;l.forEach(i=>delete D.nodes[i]);D.liens=D.liens.filter(x=>!l.includes(x[0])&&!l.includes(x[1]));sel=p;if(l.includes(D.focus))D.focus=null;apres();avis(l.length>1?`Branche supprimée (${l.length} bulles).`:"Bulle supprimée.","Annuler",annule,l.length>1?[["Garder les sous-bulles",()=>{annule();retireSeule(id)}]]:[])}
-function plie(id,v){if(!kids(id).length)return;const n=N(id);n.f=v===undefined?!n.f:v;if(!n.f&&!D.auto){rendu();chevauche(id)}apres()}
+function plie(id,v){if(!kids(id).length)return;const n=N(id);n.f=v===undefined?!n.f:v;if(!n.f&&!D.auto){rendu();chevauche(id)}if(!D.auto&&kids(id).some(k=>k.suite)){rendu();recale(id)}apres()}
+/* l’étape suivante se place juste après les détails visibles de l’étape */
+function recale(id){const su=kids(id).find(k=>k.suite);if(!su)return;const a=pos.get(id),s=Math.sign(su.dx)||cote(id)||1,sb=new Set(branche(su.id));let R=els.get(id).offsetWidth/2;
+  for(const j of branche(id)){if(j===id||sb.has(j)||!vis.has(j))continue;R=Math.max(R,s*(pos.get(j).x-a.x)+els.get(j).offsetWidth/2)}su.dx=s*(R+64+els.get(su.id).offsetWidth/2);su.dy=0;index()}
 function chevauche(id){const r=i=>{const p=pos.get(i),e=els.get(i);return[p.x-e.offsetWidth/2,p.y-e.offsetHeight/2,p.x+e.offsetWidth/2,p.y+e.offsetHeight/2]};const b=new Set(branche(id).filter(i=>vis.has(i)&&i!==id));
   for(const i of b){const a=r(i);for(const j of vis){if(j===i)continue;const c=r(j);if(a[0]<c[2]&&c[0]<a[2]&&a[1]<c[3]&&c[1]<a[3]){avis("Des bulles se chevauchent.","Ranger",range);return}}}}
 function isole(id){D.focus=id;if(id)N(id).f=false;rendu();if(ouvert)fiche();cadre();sauve()}
 function relie(a,b){if(a===b||N(a).p===b||N(b).p===a)return;if(D.liens.some(l=>l.includes(a)&&l.includes(b))){avis("Ces deux bulles sont déjà reliées.");return}avant();D.liens.push([a,b]);apres();avis("Sujets reliés.","Annuler",()=>retour(passe,futur),[["Nommer le trait",()=>montreTrait("l"+a+b)]])}
 /* ---------- raccorder, insérer ---------- */
 /* change de parent sans bouger à l’écran */
-function met1(c,p){const n=N(c),a=pos.get(c),b=pos.get(p);n.p=p;n.dx=a.x-b.x;n.dy=a.y-b.y;delete n.ci;delete n.r;delete n.rs;N(p).f=false;D.liens=D.liens.filter(l=>!(l.includes(c)&&l.includes(p)));index()}
+function met1(c,p){const n=N(c),a=pos.get(c),b=pos.get(p);n.p=p;n.dx=a.x-b.x;n.dy=a.y-b.y;delete n.ci;delete n.r;delete n.rs;delete n.suite;N(p).f=false;D.liens=D.liens.filter(l=>!(l.includes(c)&&l.includes(p)));index()}
 /* x prend la place de s sous son parent, et s passe sous x */
-function met2(x,s){const{p,ci,r,rs}=N(s);if(p){met1(x,p);if(ci!=null)N(x).ci=ci}met1(s,x);if(p&&r){N(s).r=r;if(rs)N(s).rs=rs}}
+function met2(x,s){const{p,ci,r,rs,suite}=N(s);if(p){met1(x,p);if(ci!=null)N(x).ci=ci}met1(s,x);if(p&&r){N(s).r=r;if(rs)N(s).rs=rs;if(suite)N(s).suite=1}}
 const annule=()=>retour(passe,futur);
 function applique(f,texte,choix=[]){avant();f();apres();avis(texte,"Annuler",annule,choix.map(([b,g])=>[b,()=>{annule();g()}]))}
 function connecte(a,b){
@@ -357,16 +362,22 @@ function bulleLibre(){finEdition();const v=D.vue,W=scene.clientWidth,H=scene.cli
   for(let i=-6;i<=6;i++)for(let j=-3;j<=3;j++)l.push({x:c.x+j*130,y:c.y+i*70,d:Math.hypot(j*130,i*70)+(Math.abs(j*130*v.z)>W/2-80||Math.abs(i*70*v.z)>H/2-70?1e4:0)});l.sort((a,b)=>a.d-b.d);
   const vide=p=>[...vis].every(i=>{const q=pos.get(i),e=els.get(i);return Math.abs(p.x-q.x)>e.offsetWidth/2+85||Math.abs(p.y-q.y)>e.offsetHeight/2+38}),p=l.find(vide)||l[0];ajoute(null,p.x,p.y)}
 /* retire une bulle et raccorde ses sous-bulles à la précédente */
-function retireSeule(id){const p=N(id).p,l=kids(id).map(k=>k.id);applique(()=>{l.forEach(k=>{if(p)met1(k,p);else{const a=pos.get(k),n=N(k);n.p=null;delete n.r;delete n.rs;n.dx=a.x;n.dy=a.y;aPart.add(k)}});delete D.nodes[id];D.liens=D.liens.filter(x=>!x.includes(id));sel=p;if(D.focus===id)D.focus=p===D.racine?null:p},"Bulle retirée, ses sous-bulles sont gardées.")}
+function retireSeule(id){const p=N(id).p,l=kids(id).map(k=>k.id);applique(()=>{l.forEach(k=>{if(p)met1(k,p);else{const a=pos.get(k),n=N(k);n.p=null;delete n.r;delete n.rs;delete n.suite;n.dx=a.x;n.dy=a.y;aPart.add(k)}});delete D.nodes[id];D.liens=D.liens.filter(x=>!x.includes(id));sel=p;if(D.focus===id)D.focus=p===D.racine?null:p},"Bulle retirée, ses sous-bulles sont gardées.")}
 function miroir(id){for(const i of branche(id))if(i!==id)N(i).dx*=-1}
-function rattache(id,p){const n=N(id),a=pos.get(id),b=pos.get(p),c=cote(p),vieux=n.p?Math.sign(n.dx):0;n.p=p;delete n.ci;delete n.r;delete n.rs;N(p).f=false;index();
+function rattache(id,p){const n=N(id),a=pos.get(id),b=pos.get(p),c=cote(p),vieux=n.p?Math.sign(n.dx):0;n.p=p;delete n.ci;delete n.r;delete n.rs;delete n.suite;N(p).f=false;index();
   const l=kids(p).filter(k=>k.id!==id),s=p===D.racine?(Math.sign(a.x-b.x)||1):c;n.dx=s*240;n.dy=l.length?Math.max(...l.map(k=>k.dy))+85:0;if(vieux&&vieux!==s)miroir(id)}
 function cote(id){const c=chaine(id);if(!c.length)return 1;const h=c.length>1?N(c[1]):N(id);return Math.sign(h.dx)||1}
 /* place proprement les bulles visibles, en gardant le côté et l'ordre choisis */
-function aligne(){
-  const H=20,L=64,top=D.focus||D.racine,t=i=>{const e=els.get(i);return{w:e?e.offsetWidth:150,h:(e?e.offsetHeight:44)+(kids(i).length?12:0)}};
-  const ouverts=i=>N(i).f?[]:kids(i);const ht=i=>{const k=ouverts(i);return Math.max(t(i).h,k.reduce((s,c)=>s+ht(c.id),0)+H*Math.max(0,k.length-1))};
-  const pose=(i,liste,s)=>{const tot=liste.reduce((a,c)=>a+ht(c.id),0)+H*Math.max(0,liste.length-1);let y=-tot/2;for(const c of liste){const h=ht(c.id);const dy=y+h/2,m=c.r&&mots.get(c.id),dx=s*(t(i).w/2+Math.max(L,m?m.offsetWidth+36:0)+t(c.id).w/2);y+=h+H;pose(c.id,ouverts(c.id),s);c.dx=dx;c.dy=dy}};
+function aligne(top=D.focus||D.racine){
+  const H=20,L=64,t=i=>{const e=els.get(i);return{w:e?e.offsetWidth:150,h:(e?e.offsetHeight:44)+(kids(i).length?12:0)}};
+  const ouverts=i=>N(i).f?kids(i).filter(k=>k.suite):kids(i),memo=new Map();
+  const haut=l=>l.reduce((a,c)=>{const e=ext(c.id);return a+e.up+e.down},0)+H*Math.max(0,l.length-1);
+  const ext=i=>{if(memo.has(i))return memo.get(i);const k=ouverts(i),su=k.find(c=>c.suite),d=k.filter(c=>!c.suite),h=t(i).h,T=haut(d);let r;
+    if(!su&&d.length===1){const e=ext(d[0].id);r={up:Math.max(h/2,e.up),down:Math.max(h/2,e.down)}}else if(!su)r={up:Math.max(h/2,T/2),down:Math.max(h/2,T/2)};else{const e=ext(su.id);r={up:Math.max(h/2,e.up),down:Math.max(h/2+(d.length?H+T:0),e.down)}}memo.set(i,r);return r};
+  const droite=i=>Math.max(t(i).w/2,...ouverts(i).map(c=>Math.abs(c.dx)+droite(c.id)));
+  const pose=(i,liste,s)=>{const su=liste.find(c=>c.suite),d=liste.filter(c=>!c.suite);let y=su?t(i).h/2+H:d.length===1?-ext(d[0].id).up:-haut(d)/2;
+    for(const c of d){const e=ext(c.id),m=c.r&&mots.get(c.id),dx=s*(t(i).w/2+Math.max(L,m?m.offsetWidth+36:0)+t(c.id).w/2);pose(c.id,ouverts(c.id),s);c.dx=dx;c.dy=y+e.up;y+=e.up+e.down+H}
+    if(su){pose(su.id,ouverts(su.id),s);const R=Math.max(t(i).w/2,...d.map(c=>Math.abs(c.dx)+droite(c.id)));su.dx=s*(R+L+t(su.id).w/2);su.dy=0}};
   const k=ouverts(top);if(top===D.racine||!N(top).p){pose(top,k.filter(c=>c.dx>=0),1);pose(top,k.filter(c=>c.dx<0),-1)}else pose(top,k,cote(top));index()}
 function range(){avant();aligne();rendu();cadre();sauve()}
 function revele(id){if(D.focus&&!branche(D.focus).includes(id)&&!chaine(D.focus).includes(id))D.focus=null;chaine(id).forEach(i=>N(i).f=false);sel=id;apres();centre(id)}
@@ -389,7 +400,7 @@ function sous(p,sauf){for(const i of[...vis].reverse()){if(sauf.has(i))continue;
 /* trait le plus proche du point, à « marge » pixels d’écran près */
 function traitSous(p,marge){let m=marge/D.vue.z,t=null;for(const c of svg.children){const L=c.getTotalLength(),n=Math.max(8,Math.ceil(L/12));for(let i=0;i<=n;i++){const q=c.getPointAtLength(L*i/n),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<m){m=d;t=c}}}return t}
 function coupe(k){const n=N(k);
-  if(n&&n.p){const p=pos.get(k);applique(()=>{n.p=null;n.dx=p.x;n.dy=p.y;delete n.ci;delete n.r;delete n.rs;aPart.add(k);sel=k},`Trait supprimé. « ${n.t} » est maintenant à part.`)}
+  if(n&&n.p){const p=pos.get(k);applique(()=>{n.p=null;n.dx=p.x;n.dy=p.y;delete n.ci;delete n.r;delete n.rs;delete n.suite;aPart.add(k);sel=k},`Trait supprimé. « ${n.t} » est maintenant à part.`)}
   else{const l=D.liens.find(l=>"l"+l[0]+l[1]===k);if(l)applique(()=>{D.liens=D.liens.filter(x=>x!==l)},"Lien en pointillés supprimé.")}}
 let clic={id:null,t:0};
 /* deux doigts : zoom et déplacement */
