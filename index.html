@@ -254,7 +254,7 @@ function calcule(){
 function teinte(n){if(n.c)return n.c;if(!n.p)return"#13203f";const p=N(n.p);if(p.p||p.c)return teinte(p);
   if(!n.ci&&n.ci!==0){const u=kids(p.id).map(k=>k.ci).filter(v=>v!=null);let i=0;while(u.includes(i)&&i<TEINTES.length-1)i++;n.ci=i}return TEINTES[n.ci%TEINTES.length]}
 /* un montant « Pas un achat » ne s’ajoute jamais à une somme d’achats */
-const PAS_SOMME="ne s’additionne pas avec",horsSomme=(p,k)=>k.r===PAS_SOMME||k.nat==="non"&&p.nat!=="non";
+const PAS_SOMME="ne s’additionne pas avec",horsSomme=(p,k)=>k.r===PAS_SOMME||k.nat==="non"&&p.nat!=="non"||p.m!=null&&/^(Prudent|Central|Ambitieux)$/.test(k.t||"");
 function valeur(id){const n=N(id);if(n.m!=null)return n.m;let s=null;for(const k of kids(id)){if(horsSomme(n,k))continue;const v=valeur(k.id);if(v!=null)s=(s||0)+v}return s}
 function fmt(v){const M=Math.abs(v)<1&&v!==0;return(M?v*1000:v).toLocaleString("fr-FR",{maximumFractionDigits:M?1:2})+(M?" M€":" Md€")}
 function litMontant(s){s=s.replace(/[\s\u00a0\u202f]/g,"").replace(",",".").toLowerCase();if(!s)return null;const m=s.match(/^[~≈]?(-?\d+(?:\.\d+)?)(md|mds|m|k)?€?$/);if(!m)return undefined;return+(+m[1]*(m[2]==="m"?1e-3:m[2]==="k"?1e-6:1)).toFixed(9)}
