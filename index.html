@@ -620,7 +620,7 @@ $("dQ").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"&&!
 $("dNb").onclick=()=>{if(demDe)interroge(demDe,$("dQ").value.trim()||null)};
 $("dDoc").onclick=()=>{const n=demDe&&N(demDe);if(!n)return;if(n.gdoc)ouvreDoc(n.gdoc);else{sel=demDe;enLigne?creeDocBulle():ouvreDoc("https://docs.google.com/document/create")}};
 $("dCleOk").onclick=async()=>{const k=$("dCleV").value.trim();if(!k)return;$("dCleOk").disabled=true;
-  try{const r=await appel("cleGemini",k);if(r.code===200){$("dCleV").value="";$("dCle").hidden=true;avis("Clé Gemini enregistrée.");if($("dQ").value.trim())pose($("dQ").value)}else avis("Ce n’est pas une clé Gemini : elle ressemble à « AIza… ».")}
+  try{const r=await appel("cleGemini",k);if(r.code===200){$("dCleV").value="";$("dCle").hidden=true;avis("Clé Gemini enregistrée.");if($("dQ").value.trim())pose($("dQ").value)}else avis("Ce n’est pas une clé Gemini : elle commence par « AIza… » ou « AQ. ».")}
   catch(e){avis("Pas de connexion : réessayez.")}$("dCleOk").disabled=false};
 $("dCleV").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")$("dCleOk").click()});
 let tAvis;function avis(t,b,fn,plus=[]){const a=$("avis"),s=document.createElement("span");s.textContent=t;a.replaceChildren(s);a.classList.toggle("long",t.length>110);for(const[l,f]of b?[...plus,[b,fn]]:[]){const x=document.createElement("button");x.textContent=l;x.onclick=()=>{a.style.display="none";f()};a.append(x)}a.style.display="flex";clearTimeout(tAvis);tAvis=setTimeout(()=>a.style.display="none",plus.length?14000:b?7000:3500)}
