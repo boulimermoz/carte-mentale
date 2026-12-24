@@ -84,9 +84,23 @@ header .b:disabled{opacity:.4;cursor:default}
 #avis span{flex:1 1 auto}#avis.long{flex-wrap:wrap;max-width:min(620px,92%)}#avis.long span{flex-basis:100%}#avis button{border:0;border-radius:7px;padding:4px 12px;background:#fff;color:var(--encre);white-space:nowrap}
 .seul #ranger,.seul #auto,.seul #toutPlier,.seul #toutDeplier,.seul #outils [data-o=isoler]{display:none}
 #seul[aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}
-.seul #fil{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.seul #fil>*{flex-shrink:0}.seul #fil button,.seul #fil strong{overflow:hidden;text-overflow:ellipsis;max-width:170px}.seul #fil strong{max-width:260px}
-.seul #fil .sortir{color:#fff;order:-1;position:sticky;left:0;z-index:1;box-shadow:-12px 0 0 4px var(--carte)}
-.bulle.ici{border-width:3px;box-shadow:0 2px 10px #13203f38}
+#fondB,#traitsB{position:absolute;left:0;top:0}#fondB{display:none;background:#fff;border-right:1px solid var(--trait);z-index:4}#traitsB{overflow:visible;width:1px;height:1px;pointer-events:none;z-index:5}#traitsB path{fill:none}
+.seul:not(.etroit) #fondB{display:block}
+.seul .bulle{max-width:none;min-width:0;text-align:left;padding:7px 12px;border-radius:15px;font-size:15px;font-weight:400;background:var(--carte);color:var(--encre)}
+.seul .bulle.ouvre,.seul .bulle.edite{padding-right:42px}
+.seul .bulle .t{line-height:1.28;min-height:1.28em;overflow-wrap:break-word}
+.seul .bulle .m,.seul .bulle .e{display:inline-flex;margin:2px 7px 0 0;vertical-align:middle}.seul .bulle .m{font-weight:700;opacity:1;font-size:14px}.seul .bulle [hidden]{display:none}
+.seul .bulle .x{font-size:13.5px;line-height:1.35;margin-top:6px;padding-top:6px;border-top:1px solid var(--trait)}
+.seul .bulle.on{background:var(--c);color:#fff;border-color:var(--c)}.seul .bulle.racine{font-weight:600}
+.seul .bulle.sel{box-shadow:0 0 0 4px #1b5fb04d,0 3px 12px #13203f33}
+.seul .bulle.base{z-index:6;transition:opacity .2s;padding:3px 9px;border-radius:11px;font-size:13.5px}.seul .bulle.base.ouvre{padding-right:32px}.seul .bulle.base .t{line-height:1.22;min-height:0}.seul .bulle.base:not(.edite) .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.serre .bulle.base:not(.edite) .t{-webkit-line-clamp:1!important}.seul .bulle.base .m{font-size:13px;margin-top:0}.seul .bulle.base .e{display:none}
+.seul .pli,.seul .pli.ferme{left:auto;right:7px;bottom:auto;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--c);min-width:26px;height:26px;padding:0;font-size:12.5px;line-height:26px;text-align:right}.seul .bulle.on .pli{color:#fff;font-size:18px}
+.seul .bulle.base .pli{right:6px;min-width:22px}
+.etroit.seul .bulle.sel .pli{right:18px}.seul .plus.d{right:-15px}.seul .plus.g{display:none}
+.titre{position:absolute;left:0;top:0;font-size:12.5px;font-weight:600;color:var(--doux);white-space:nowrap}
+.seul #fil{left:0;top:0;right:0;max-width:none;border-width:0 0 1px;border-radius:0;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:6px;padding:8px 10px;touch-action:pan-x;z-index:7}
+.seul #fil button{flex-shrink:0;font-weight:600;font-size:13.5px;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:16px;padding:5px 12px}.seul #fil button.on{background:var(--c);color:#fff}
+#vide{display:none;position:absolute;left:330px;top:40px;max-width:380px;color:var(--doux);font-size:15px}.seul:not(.etroit) #vide.la{display:block}
 #zoom{position:absolute;right:14px;bottom:14px;display:flex;gap:4px;z-index:5}
 .ouvert #zoom{bottom:66px}
 #zoom button{height:34px;min-width:34px;border:1px solid var(--trait);background:var(--carte);border-radius:8px;padding:0 10px}
@@ -145,7 +159,7 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
   <button class="b" id="importer" title="Ajoute une carte enregistrée sur cet appareil" hidden>Importer</button><input type="file" id="fichier" accept=".json,application/json" hidden>
   <button class="b" id="annuler" title="Ctrl + Z">Annuler</button>
   <button class="b" id="retablir" title="Ctrl + Y">Rétablir</button>
-  <button class="b" id="seul" aria-pressed="true" title="N’affiche que la branche choisie, au centre de l’écran">Une branche à la fois</button>
+  <button class="b" id="seul" aria-pressed="true" title="La base reste fixe à gauche, une seule branche s’ouvre à droite">Base fixe</button>
   <button class="b" id="ranger" title="Aligne proprement les bulles visibles">Ranger</button>
   <button class="b" id="auto" aria-pressed="false" title="Range la carte après chaque geste">Rangement auto</button>
   <button class="b" id="toutPlier">Tout replier</button>
@@ -162,7 +176,8 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
 </header>
 <div id="corps">
   <div id="scene">
-    <div id="monde"><svg id="traits"></svg><div id="mots"></div></div>
+    <p id="vide">Choisissez une bulle à gauche : ses sous-bulles s’ouvrent ici, une seule branche à la fois.</p>
+    <div id="monde"><div id="fondB"></div><svg id="traitsB"></svg><svg id="traits"></svg><div id="mots"></div></div>
     <div id="outils"><button data-o="fiche">Ouvrir la fiche</button><button data-o="interroger" title="Poser une question sur cette bulle">Demander</button><button data-o="doc">Lien Google Doc</button><button data-o="isoler">Isoler la branche</button><button data-o="inserer" title="Crée une bulle entre celle-ci et la précédente">Insérer avant</button><button data-o="nom">Renommer</button><button data-o="suppr">Supprimer</button></div>
     <div id="demande" role="dialog" aria-label="Demander à la bulle"><div class="tete"><h2 id="dTitre"></h2><button id="dX" aria-label="Fermer">×</button></div>
       <div id="dFil" aria-live="polite"></div>
@@ -181,12 +196,12 @@ header{flex-wrap:nowrap;overflow-x:auto;padding:7px 9px}header>*{flex-shrink:0}#
       <dt>+ vers une bulle</dt><dd>raccorde les deux bulles ; le message qui suit permet d’inverser, d’insérer entre deux niveaux ou de mettre en pointillés</dd>
       <dt>Double-clic</dt><dd>déplie la bulle et ouvre sa fiche</dd>
       <dt>Demander</dt><dd>sur chaque bulle : posez une question, la réponse s’affiche dans la carte. Elle s’appuie sur vos Google Docs et sur la place de la bulle, ses chiffres et ses liens. Le Google Doc de la bulle s’ouvre aussi depuis cette fenêtre</dd>
-      <dt>Clic sur une bulle</dt><dd>ouvre sa branche, seule à l’écran ; « Retour » ou le chemin en haut permet de remonter</dd>
-      <dt>Une branche à la fois</dt><dd>bouton du haut : appuyez dessus pour revoir toute la carte d’un coup</dd>
-      <dt>Pastille</dt><dd>le nombre indique les bulles cachées ; un clic ouvre la branche</dd>
+      <dt>Clic sur une bulle</dt><dd>ouvre sa branche à côté et referme la précédente ; un nouveau clic la referme. Une bulle sans « + » montre son texte</dd>
+      <dt>Base fixe</dt><dd>bouton du haut : la base ne bouge jamais ; éteignez-le pour retrouver la grande carte libre</dd>
+      <dt>« +5 »</dt><dd>cinq bulles s’ouvrent derrière</dd>
       <dt>Trait « fait suite à »</dt><dd>clic sur un trait, puis « fait suite à » : la bulle devient l’étape suivante de la ligne. Replier une étape cache ses détails, la ligne continue</dd>
-      <dt>Glisser une bulle</dt><dd>la déplace avec sa branche ; sur une autre bulle, la range dessous</dd>
-      <dt>Glisser le fond</dt><dd>déplace la vue ; la molette ou deux doigts zooment</dd>
+      <dt>Glisser une bulle</dt><dd>la déplace avec sa branche ; sur une autre bulle, la range dessous. Sur téléphone, gardez le doigt appuyé avant de glisser</dd>
+      <dt>Glisser le fond</dt><dd>déplace la vue ; la molette fait défiler ou zoome, deux doigts zooment</dd>
       <dt>Nouvelle bulle</dt><dd>ou double-clic au vide : crée une bulle à part, à raccorder ensuite</dd>
       <dt>Clic sur un trait</dt><dd>permet de le nommer : « finance », « encadre »… Un trait plein sans mot veut dire « fait partie de »</dd>
       <dt>Double-clic sur un trait</dt><dd>le supprime ; la bulle et sa branche restent à part, rien n’est perdu</dd>
@@ -244,46 +259,82 @@ let D=null, nom="", rev="", sel=null, ouvert=false, filtre="", geste=null, editi
 let passe=[], futur=[], cle=null, pos=new Map(), vis=new Set(), enf=new Map(), els=new Map(), aPart=new Set();
 const N=id=>D.nodes[id], uid=()=>"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-/* ---------- une branche à la fois ----------
-   Affichage seulement : la bulle ouverte (ici), ses sous-bulles et la suite de sa ligne.
+/* ---------- base fixe et une branche à la fois ----------
+   Affichage seulement. À gauche, les premiers niveaux de la carte (la base) ne bougent jamais ; à droite, une seule
+   branche ouverte, en colonnes. Sur téléphone : une liste qui se déplie, les grandes familles en haut de l’écran.
    Rien n’est écrit dans la carte : ni places, ni bulles repliées. Le choix est propre à l’appareil. */
-let seul=memo.seul!=="0",ici=null,tOuvre;
-const pliee=n=>seul?n.id!==ici:!!n.f;
-/* étapes de la ligne ouverte ; une étape ouverte à son tour s’affiche sans les suivantes */
-const etapes=i=>kids(i).filter(k=>k.suite).flatMap(k=>[k.id,...etapes(k.id)]);
-let laLigne=[];
-const nbCache=id=>seul&&!laLigne.includes(id)?branche(id).length-1:cachees(id);
-const ouvrable=id=>id!==ici&&nbCache(id)>0;
+let seul=memo.base!=="0",ici=null,tOuvre,lu=null;
+let base=[],dansBase=new Set(),chemin=[],titres=new Map(),parent=new Map(),relBase=new Map(),hauts=new Map(),yBase=0,taille={L:0,H:0,B:0},coul=new Map();
+const LB=292,etroit=()=>scene.clientWidth<640,zs=()=>Math.min(1.6,Math.max(.6,+memo.zoomBase||1));
+const det=i=>kids(i).filter(k=>!k.suite),etapes=i=>kids(i).filter(k=>k.suite).flatMap(k=>[k.id,...etapes(k.id)]);
+/* bulle sous laquelle une autre est rangée à l’écran : une étape se range sous le début de sa ligne */
 function dessus(id){let n=N(id);if(!n.p)return D.racine;if(!n.suite)return n.p;while(n.suite&&n.p)n=N(n.p);return n.id}
-function va(id){clearTimeout(tOuvre);if(!N(id))id=D.racine;finEdition();ici=id;sel=id;try{memo["ici:"+nom]=id}catch{}rendu();if(ouvert)fiche();cadre()}
-/* une bulle qui n’a qu’une seule sous-bulle : on passe directement à la suivante */
-function entre1(id){for(let k;(k=kids(id)).length===1&&!k[0].suite&&ouvrable(k[0].id);)id=k[0].id;va(id)}
+/* base : autant de niveaux complets que possible, sans dépasser 20 bulles */
+function faitBase(){
+  let niv=1;const prof=new Map([[D.racine,0]]),l=[D.racine];for(let i=0;i<l.length;i++)for(const k of kids(l[i])){prof.set(k.id,prof.get(l[i])+1);l.push(k.id)}
+  const nb=d=>l.filter(i=>prof.get(i)<=d).length,max=Math.max(0,...prof.values());while(niv<Math.min(max,4)&&nb(niv+1)<=20)niv++;
+  base=[];const met1=(id,d)=>{base.push({id,niv:d});for(const k of det(id))if(prof.get(k.id)<=niv)met1(k.id,d+1);for(const k of etapes(id))if(prof.get(k)<=niv)base.push({id:k,niv:d+1})};
+  met1(D.racine,0);for(const n of Object.values(D.nodes))if(!n.p&&n.id!==D.racine)base.push({id:n.id,niv:0});
+  dansBase=new Set(base.map(b=>b.id));coul=new Map();let j=0;for(const{id}of base)coul.set(id,N(id).c||(id===D.racine?"#13203f":estPere(id)?"#7f8aa3":TEINTES[j++%TEINTES.length]))}
+const estPere=id=>kids(id).some(k=>dansBase.has(k.id));
+/* bulles montrées à l’ouverture d’une autre ; un « Total » tout seul est sauté */
+function contenu(i){let d=det(i);const e=N(i).suite?[]:etapes(i);if(d.length===1&&!e.length&&/^total$/i.test((d[0].t||"").trim())&&d[0].id!==sel&&!dansBase.has(d[0].id)&&kids(d[0].id).length)return contenu(d[0].id);
+  return[...d.map(k=>k.id).filter(k=>!dansBase.has(k)).map(id=>({id})),...e.filter(k=>!dansBase.has(k)).map((id,x)=>({id,titre:!x&&d.length?"Ensuite":""}))]}
+function cheminDe(id){if(!id||!N(id))return[];const l=[];for(;;){l.unshift(id);if(dansBase.has(id))break;id=dessus(id)}
+  const r=[l[0]];for(const x of l.slice(1))if(contenu(r[r.length-1]).some(k=>k.id===x))r.push(x);while(r.length&&!contenu(r[r.length-1]).length)r.pop();return r}
+const ouvrable=id=>!chemin.includes(id)&&contenu(id).length>0;
+function calculeBase(){faitBase();if(!N(ici))ici=null;chemin=cheminDe(ici);titres=new Map();parent=new Map();vis=new Set(base.map(b=>b.id));
+  for(const c of chemin)for(const{id,titre}of contenu(c)){vis.add(id);parent.set(id,c);coul.set(id,N(id).c||coul.get(chemin[0]));if(titre)titres.set(id,titre)}
+  for(const{id}of base)if(N(id).p)parent.set(id,dessus(id))}
+function va(id,garde){clearTimeout(tOuvre);if(id&&!N(id))id=null;finEdition();const y=id&&pos.has(id)&&vis.has(id)?pos.get(id).y:null;ici=id;if(!garde)sel=id;lu=null;try{memo["ici:"+nom]=id||""}catch{}
+  rendu();if(ouvert)fiche();const v=D.vue;
+  if(id&&etroit()&&pos.has(id)&&vis.has(id)){if(y!=null)v.y+=(y-pos.get(id).y)*v.z;const h=els.get(id).offsetHeight/2,e=(pos.get(id).y-h)*v.z+v.y;if(contenu(id).length&&e>scene.clientHeight*.4||e<60)v.y+=66-e;vue()}else{v.x=-1e6;vue()}}
+/* ferme une branche ouverte */
+function remonte(id){const k=chemin.indexOf(id);va(k>0?chemin[k-1]:null,true);sel=id;rendu();if(ouvert)fiche()}
+/* amène une bulle dans la partie visible */
+function montre(id){if(!vis.has(id))return;const p=pos.get(id),e=els.get(id),v=D.vue,h=e.offsetHeight/2*v.z;if(!etroit()&&dansBase.has(id)){const y=(relBase.get(id)+yBase)*v.z;if(y-h<0||y+h>scene.clientHeight)yBase-=(y-scene.clientHeight/2)/v.z;vue();return}
+  const y=p.y*v.z+v.y,a=etroit()?66:14,b=scene.clientHeight-70;if(y-h<a)v.y+=a-y+h;else if(y+h>b)v.y-=Math.min(y+h-b,y-h-a);vue()}
+function touche(id){if(!N(id))return;if(ouvrable(id))va(id);else if(chemin.includes(id)&&sel===id)remonte(id);else{const deja=sel===id;sel=id;cle=null;if(!estPere(id)&&!chemin.includes(id))lu=deja&&lu===id?null:id;rendu();montre(id);if(ouvert)fiche()}}
 function sauveVue(){if(!seul)sauve()}
-/* bulle ouverte en haut à gauche, suite de la ligne à droite, sous-bulles dessous en colonnes */
+/* garde la vue dans les limites de la branche */
+function borne(){const v=D.vue,W=scene.clientWidth,H=scene.clientHeight;if(!isFinite(v.x)||!isFinite(v.y)){v.x=v.y=0}
+  v.x=etroit()?0:Math.min(0,Math.max(v.x,W-taille.L*v.z));v.y=Math.min(0,Math.max(v.y,H-(taille.H+80)*v.z));yBase=Math.min(0,Math.max(yBase,H/v.z-taille.B-6))}
+/* la base suit l’écran, pas la branche */
+function calBase(){borne();if(etroit())return;const v=D.vue;for(const[id,y]of relBase)if(!(geste&&geste.base&&geste.base.has(id)))pos.set(id,{x:xBase.get(id)-v.x/v.z,y:y+yBase-v.y/v.z})}
+let xBase=new Map();
 function dispose(){
-  const G=20,C=38,L=46,S=30,bas=i=>i!==ici&&nbCache(i)?12:0,w=i=>els.get(i).offsetWidth,h=i=>els.get(i).offsetHeight+bas(i)+(N(i).r&&!N(i).suite?22:0);
-  const place=(i,x,y,H)=>pos.set(i,{x:x+w(i)/2,y:y+(H+h(i))/2-bas(i)-els.get(i).offsetHeight/2});
-  const it=kids(ici).filter(k=>!k.suite&&vis.has(k.id)).map(k=>({i:k.id,w:w(k.id),h:h(k.id)}));
-  const W=Math.max(200,scene.clientWidth-MARGE.x),H=Math.max(200,scene.clientHeight-MARGE.y);let mieux=null;
-  /* coupe une liste en n parts au plus, la plus grande étant la plus petite possible */
-  const parts=(l,n,t,e)=>{let m=Math.max(...l.map(t)),r;for(;;m+=8){r=[[]];let s=0;for(const b of l){const c=r[r.length-1];if(c.length&&s+t(b)>m){r.push([b]);s=t(b)+e}else{c.push(b);s+=t(b)+e}}if(r.length<=n)return r}};
-  const seriesT=[],seriesC=[];
-  for(let n=1;n<=Math.min(8,laLigne.length);n++){const R=parts(laLigne,n,w,L);seriesT.push({R,w:Math.max(...R.map((l,j)=>(j?S:0)+l.reduce((a,i)=>a+w(i)+L,-L))),hs:R.map(l=>Math.max(...l.map(h)))})}
-  if(!it.length)seriesC.push({cl:[],lw:[],w:0,h:0});
-  for(let n=1;n<=Math.min(6,it.length);n++){const cl=parts(it,n,b=>b.h,G),lw=cl.map(c=>Math.max(...c.map(b=>b.w))+S);seriesC.push({cl,lw,w:lw.reduce((a,b)=>a+b+C,-C),h:C+Math.max(...cl.map(c=>c.reduce((a,b)=>a+b.h+G,-G)))})}
-  for(const t of seriesT)for(const c of seriesC){const tw=Math.max(t.w,c.w),th=t.hs.reduce((a,b)=>a+b+C,-C)+c.h;let z=Math.min(1.4,W/tw,H/th);if(z<lisible())z=Math.min(lisible(),W/tw)-th/1e6;if(!mieux||z>mieux.z*(z<lisible()?1:1.04))mieux={z,t,c}}
-  rails=new Map();coudes=new Map();const{t,c}=mieux;let y0=0,y1=0;
-  t.R.forEach((l,j)=>{let x=j?S:0;if(j)coudes.set(l[0],y0-C+26);for(const i of l){place(i,x,y0,t.hs[j]);x+=w(i)+L}y0+=t.hs[j];if(!j)y1=y0+12;y0+=C});
-  let x=0;c.cl.forEach((l,j)=>{let y=y0;for(const b of l){place(b.i,x+S,y,b.h);rails.set(b.i,{x:x+10,y1,y:y0-C+12});y+=b.h+G}x+=c.lw[j]+C});
-  let y=0;for(const p of pos.values())y=Math.max(y,p.y);
-  for(const n of Object.values(D.nodes))if(!n.p&&n.id!==ici&&vis.has(n.id)){if(aPart.has(n.id))pos.set(n.id,{x:n.dx,y:n.dy});else{y+=90;pos.set(n.id,{x:w(n.id)/2,y})}}
+  const w=i=>els.get(i).offsetWidth,h=i=>els.get(i).offsetHeight,v=D.vue,W=scene.clientWidth/v.z,H=scene.clientHeight/v.z,sup=i=>(titres.has(i)?26:0)+(N(i).r&&!N(i).suite&&!dansBase.has(i)?20:0);relBase=new Map();xBase=new Map();
+  if(etroit()){let y=62/v.z;const pose=(i,x)=>{y+=sup(i);pos.set(i,{x:x+w(i)/2,y:y+h(i)/2});y+=h(i)+7},ouvre=(k,x)=>{for(const{id}of contenu(chemin[k])){pose(id,x);if(chemin[k+1]===id)ouvre(k+1,x+16)}};
+    for(const{id,niv}of base){pose(id,10+niv*8);if(chemin[0]===id)ouvre(0,10+niv*8+16)}taille={L:W,H:y,B:0}}
+  else{let y=10;for(const{id,niv}of base){xBase.set(id,10+niv*11+w(id)/2);relBase.set(id,y+h(id)/2);y+=h(id)+3}
+    taille.B=y;const E=46,L=largeur();let bas=0;borne();let ya=chemin.length?relBase.get(chemin[0])+yBase-v.y/v.z:0;const vusH=new Map();
+    chemin.forEach((c,k)=>{const x=LB+E+k*(L+E),l=contenu(c),T=l.reduce((a,{id})=>a+sup(id)+h(id)+9,-9),haut0=-v.y/v.z+14,place=H-28;let t=hauts.get(c);if(t==null)t=Math.max(14,Math.max(haut0,Math.min(ya-T/2,haut0+place-60/v.z-T)));vusH.set(c,t);
+      let q=t;for(const{id}of l){q+=sup(id);pos.set(id,{x:x+L/2,y:q+h(id)/2});if(chemin[k+1]===id)ya=q+h(id)/2;q+=h(id)+9}bas=Math.max(bas,q)});
+    hauts=vusH;taille.L=chemin.length?LB+E+chemin.length*(L+E)-E+24:0;taille.H=bas;calBase()}
   /* bulles cachées : près de leur bulle, pour les gestes qui lisent leur place */
-  const cache=i=>{for(const k of kids(i)){if(!vis.has(k.id)){const a=pos.get(i)||{x:0,y:0};pos.set(k.id,{x:a.x+k.dx,y:a.y+k.dy})}cache(k.id)}};
-  const c0=chaine(ici)[0];if(c0&&!pos.has(c0))pos.set(c0,{x:0,y:0});for(const n of Object.values(D.nodes))if(!n.p){if(!pos.has(n.id))pos.set(n.id,{x:n.dx,y:n.dy});cache(n.id)}
-}
-let rails=new Map(),coudes=new Map();const MARGE={get x(){return scene.clientWidth<700?30:60},get y(){return scene.clientWidth<700?185:172}};
-/* taille en dessous de laquelle le texte ne se lit plus : la branche dépasse alors en bas, on la fait glisser */
-const lisible=()=>scene.clientWidth<500?.8:.6;
+  const cache=i=>{for(const k of kids(i)){if(!vis.has(k.id)){const a=pos.get(i)||{x:0,y:0};pos.set(k.id,{x:a.x+k.dx,y:a.y+k.dy})}cache(k.id)}};for(const n of Object.values(D.nodes))if(!n.p)cache(n.id)}
+function largeur(){const W=scene.clientWidth/D.vue.z-LB-24;return Math.max(176,Math.min(270,W/Math.max(1,chemin.length)-46))}
+/* taille et tenue d’une bulle dans cet affichage */
+function habille(id,e,n){const b=dansBase.has(id),et=etroit(),on=chemin.includes(id),k=contenu(id).length,niv=b?base.find(x=>x.id===id).niv:0;let L;
+  if(et){const W=scene.clientWidth/D.vue.z-32;L=b?W-niv*8:W-(base.find(x=>x.id===chemin[0]).niv*8+16*(chemin.indexOf(parent.get(id))+1))}else L=b?LB-24-niv*11:largeur();
+  e.classList.toggle("base",b&&!et);e.classList.toggle("on",on||id===D.racine);e.style.width=L+"px";e.title=(n.t||"").trim();e.style.setProperty("--c",coul.get(id));e.classList.toggle("ouvre",k>0);
+  let x=e.querySelector(".x");const txt=lu===id&&!ouvert&&edition!==id?texteBrut(n.exp)||"Pas encore de texte.":"";if(txt&&!x){x=document.createElement("div");x.className="x";e.append(x)}if(x){x.textContent=txt;x.hidden=!txt}
+  return{k,on}}
+/* traits : la base sur son fond, la branche en courbes */
+const svgB=$("traitsB");
+function traitsBase(vus,lus,mot){
+  const tr=(k,d,c,w,o,dansB)=>{const S=dansB?svgB:svg;vus.add((dansB?"B":"S")+k);let p=S.querySelector(`[data-k="${k}"]`);if(!p){p=document.createElementNS("http://www.w3.org/2000/svg","path");p.dataset.k=k;S.append(p)}p.setAttribute("d",d);p.setAttribute("stroke",c);p.setAttribute("stroke-width",w);p.removeAttribute("stroke-dasharray");p.style.opacity=o};
+  const et=etroit(),g=i=>pos.get(i).x-els.get(i).offsetWidth/2,d=i=>pos.get(i).x+els.get(i).offsetWidth/2,b=i=>pos.get(i).y+els.get(i).offsetHeight/2;
+  for(const[id,p]of parent){if(!vis.has(id)||!vis.has(p)||p===id)continue;const y=pos.get(id).y,on=chemin.includes(id),der=p===chemin[chemin.length-1],c=dansBase.has(id)?"#aab4c8":coul.get(id),op=correspond(N(id))?1:.2;
+    if(dansBase.has(id)||et)tr(id,`M${g(p)+(et?4:6)} ${b(p)}V${y}H${g(id)}`,c,on&&!dansBase.has(id)?3.5:2,op,dansBase.has(id)&&!et);
+    else{const x=d(p),x2=g(id),e=(x2-x)*.55;tr(id,`M${x} ${pos.get(p).y}C${x+e} ${pos.get(p).y} ${x2-e} ${y} ${x2} ${y}`,c,on?4:1.8,on||der?op:op*.45)}
+    const n=N(id);if(n.r&&!n.suite&&!dansBase.has(id))mot(id,pos.get(id).x,y-els.get(id).offsetHeight/2-11,coul.get(id),op)}
+  for(const p of[...svgB.children])if(!vus.has("B"+p.dataset.k))p.remove();for(const p of[...svg.children])if(vus.has("S"+p.dataset.k))vus.add(p.dataset.k);
+  for(const[id,t]of titres){const k="titre"+id;let e=mots.get(k);if(!e){e=document.createElement("div");e.className="titre";$("mots").append(e);mots.set(k,e)}lus.add(k);e.textContent=t;const n=N(id);e.style.transform=`translate(${g(id)+4}px,${pos.get(id).y-els.get(id).offsetHeight/2-(n.r&&!n.suite?42:22)}px)`}
+  const v=D.vue,f=$("fondB");f.style.width=LB+"px";f.style.height=scene.clientHeight/v.z+2+"px";f.style.transform=`translate(${-v.x/v.z}px,${-v.y/v.z}px)`}
+/* défilement sans animation, puis élan au doigt */
+let tVif,elan;function glisse(dx,dy,surBase){scene.classList.add("vif");clearTimeout(tVif);tVif=setTimeout(()=>{if(!geste&&!pince)scene.classList.remove("vif")},140);if(surBase)yBase+=dy/D.vue.z;else{D.vue.x+=dx;D.vue.y+=dy}vue()}
+function lance(vx,vy){cancelAnimationFrame(elan);const pas=()=>{vx*=.95;vy*=.95;if(Math.hypot(vx,vy)<.4)return;glisse(vx,vy);elan=requestAnimationFrame(pas)};elan=requestAnimationFrame(pas)}
 
 /* ---------- modèle ---------- */
 function vierge(t){return{format:1,titre:t,racine:"r",nodes:{r:{id:"r",p:null,t,dx:0,dy:0}},liens:[],vue:null,focus:null,auto:false}}
@@ -293,9 +344,7 @@ function chaine(id){const r=[];let n=N(id);while(n&&n.p){n=N(n.p);r.unshift(n.id
 function cachees(id){const s=kids(id).find(k=>k.suite);return branche(id).length-1-(s?branche(s.id).length:0)}
 function branche(id){const r=[id];for(let i=0;i<r.length;i++)for(const k of kids(r[i]))r.push(k.id);return r}
 function calcule(){
-  index();
-  if(seul){if(!N(ici))ici=D.racine;laLigne=[ici,...(N(ici).suite?[]:etapes(ici))];vis=new Set(laLigne);for(const k of kids(ici))if(!k.suite)vis.add(k.id);
-    for(const n of Object.values(D.nodes))if(!n.p&&(ici===D.racine||aPart.has(n.id)))vis.add(n.id);return}
+  index();if(seul){calculeBase();return}
   pos=new Map();vis=new Set();
   const place=(n,x,y)=>{pos.set(n.id,{x,y});for(const k of kids(n.id))place(k,x+k.dx,y+k.dy)};
   const roots=Object.values(D.nodes).filter(n=>!n.p);roots.forEach(n=>place(n,n.dx,n.dy));
@@ -325,11 +374,11 @@ function cree(id){
 function rendu(){
   calcule();
   for(const[id,e]of els)if(!vis.has(id)){e.remove();els.delete(id)}
-  const foc=new Set(!seul&&D.focus?chaine(D.focus):[]),avantPos=pos;document.body.classList.toggle("seul",seul);
+  const foc=new Set(!seul&&D.focus?chaine(D.focus):[]),avantPos=pos;const cl=document.body.classList;cl.toggle("seul",seul);cl.toggle("etroit",seul&&etroit());cl.toggle("serre",seul&&scene.clientHeight<725);$("vide").classList.toggle("la",seul&&!chemin.length);if(seul)D.vue.z=zs();
   for(const id of vis){
     const n=N(id),neuf=!els.has(id),e=els.get(id)||cree(id),[t,m,et,,,pli]=e.children;
-    const prof=n.p?(N(n.p).p?2:(n.p===D.racine?1:2)):0;
-    e.className="bulle"+(id===D.racine?" racine":!n.p?" libre":prof===1?" n1":"")+(id===sel?" sel":"")+(seul&&id===ici?" ici":"")+(correspond(n)?"":" terne")+(edition===id?" edite":"");
+    const prof=n.p?(N(n.p).p?2:(n.p===D.racine&&!seul?1:2)):0;
+    e.className="bulle"+(id===D.racine?" racine":!n.p?" libre":prof===1?" n1":"")+(id===sel?" sel":"")+(correspond(n)?"":" terne")+(edition===id?" edite":"");
     e.style.setProperty("--c",teinte(n));
     if(edition!==id&&t.textContent!==n.t)t.textContent=n.t;
     const v=valeur(id);m.textContent=v==null?"":(n.m==null?"Σ ":"")+fmt(v);m.className="m"+(n.m==null?" s":"");m.title=n.m==null?"Somme des sous-bulles, sans celles marquées « Pas un achat » ou « ne s’additionne pas avec »":"";m.hidden=v==null;
@@ -337,38 +386,40 @@ function rendu(){
     const tag=(x,c)=>{const i=document.createElement("i");i.textContent=x;i.className=c||"";et.append(i)};
     if(n.nat)tag(NAT[n.nat],n.nat);for(const l of n.lev||[])tag(LEVC[l],l);if(texteBrut(n.note))tag("Notes");if(String(n.t||"").trim()){tag("Demander","gdoc");et.lastChild.title="Poser une question sur cette bulle"}
     et.hidden=!et.childElementCount;
-    const k=seul?nbCache(id):kids(id).length,ferme=pliee(n);pli.hidden=!k||foc.has(id)||seul&&id===ici;pli.style.display=pli.hidden?"none":"";
-    pli.className="pli"+(ferme?" ferme":"");pli.textContent=ferme?nbCache(id):"−";pli.setAttribute("aria-label",ferme?"Déplier":"Replier");
+    if(!seul&&e.style.width){e.style.width="";e.title="";const x=e.querySelector(".x");if(x)x.remove()}const H=seul&&habille(id,e,n),k=H?H.k:kids(id).length;pli.hidden=!k||foc.has(id);pli.style.display=pli.hidden?"none":"";
+    const ferme=H?!H.on:n.f;pli.className="pli"+(ferme?" ferme":"");pli.textContent=ferme?(H?"+"+k:cachees(id)):"−";pli.setAttribute("aria-label",ferme?"Déplier":"Replier");
     if(neuf&&!seul){const p=n.p&&pos.get(n.p)||pos.get(id);met(e,p);e.style.opacity=0;e.offsetWidth;e.style.opacity=""}
   }
-  if(seul){pos=new Map();dispose();for(const id of vis)if(!avantPos.has(id)||!vusAvant.has(id)){const e=els.get(id);e.style.transition="none";met(e,pos.get(id));e.style.opacity=0;e.offsetWidth;e.style.transition="";e.style.opacity=""}vusAvant=new Set(vis)}
+  if(seul){pos=new Map();dispose();for(const id of vis)if(!avantPos.has(id)||!vusAvant.has(id)){const e=els.get(id);e.style.transition="none";met(e,pos.get(id));e.style.opacity=0;e.offsetWidth;e.style.transition="";e.style.opacity=""}vusAvant=new Set(vis)}else svgB.replaceChildren();
   positions();boutons();docs();remplitTrait();
 }
 let vusAvant=new Set();
 function met(e,p){e.style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-50%)`}
 function positions(){
+  if(seul)calBase();
   for(const id of vis)met(els.get(id),pos.get(id));
   const vus=new Set(),lus=new Set();
   const trace=(k,d,c,w,tirets,op)=>{vus.add(k);let p=svg.querySelector(`[data-k="${k}"]`);if(!p){p=document.createElementNS("http://www.w3.org/2000/svg","path");p.dataset.k=k;svg.append(p)}
     p.setAttribute("d",d);p.setAttribute("stroke",c);p.setAttribute("stroke-width",w);if(tirets)p.setAttribute("stroke-dasharray",tirets);p.style.opacity=op};
   const mot=(k,x,y,c,op)=>{const i=infoTrait(k);let e=mots.get(k);if(!i||!i.r){return}lus.add(k);if(!e){e=document.createElement("div");e.className="mot";e.dataset.k=k;e.title="Cliquer pour modifier";$("mots").append(e);mots.set(k,e)}
     const t=i.r+fleche(i);if(e.textContent!==t)e.textContent=t;e.style.setProperty("--c",c);e.style.opacity=op;met(e,{x,y})};
-  for(const id of vis){const n=N(id);if(!n.p||!vis.has(n.p))continue;let a=pos.get(n.p);const b=pos.get(id);
-    const R=seul&&!n.suite&&rails.get(id),pr=seul&&n.suite?laLigne.indexOf(id):0;if(pr>0)a=pos.get(laLigne[pr-1]);trace(id,R?(R.x===10?`M${a.x} ${a.y}V${R.y1}H10V${b.y}H${b.x}`:`M${a.x} ${a.y}V${R.y1}H10V${R.y}H${R.x}V${b.y}H${b.x}`):seul&&coudes.has(id)&&n.suite?`M${a.x} ${a.y}V${coudes.get(id)}H${b.x}V${b.y}`:`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,teinte(n),n.suite?5:n.p===D.racine?4:2.5,"",correspond(n)?1:.2);if(n.r&&!n.suite){const m=R?{x:b.x,y:b.y-els.get(id).offsetHeight/2-11}:milieu(n.p,id);mot(id,m.x,m.y,teinte(n),correspond(n)?1:.2)}}
+  if(seul)traitsBase(vus,lus,mot);else for(const id of vis){const n=N(id);if(!n.p||!vis.has(n.p))continue;const a=pos.get(n.p),b=pos.get(id);
+    trace(id,`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,teinte(n),n.suite?5:n.p===D.racine?4:2.5,"",correspond(n)?1:.2);if(n.r&&!n.suite){const m=milieu(n.p,id);mot(id,m.x,m.y,teinte(n),correspond(n)?1:.2)}}
   for(const[a,b]of D.liens)if(vis.has(a)&&vis.has(b)){const p=pos.get(a),q=pos.get(b),dx=q.x-p.x,dy=q.y-p.y;
     trace("l"+a+b,`M${p.x} ${p.y}C${p.x+dx*.3-dy*.2} ${p.y+dy*.3+dx*.2} ${p.x+dx*.7-dy*.2} ${p.y+dy*.7+dx*.2} ${q.x} ${q.y}`,"#5b6783",2,"7 6",1);mot("l"+a+b,(p.x+q.x)/2-dy*.15,(p.y+q.y)/2+dx*.15,"#5b6783",1)}
   if(geste&&geste.type==="tire"){const a=pos.get(geste.id),b=geste.pt;trace("tmp",`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`,"#1f7a4d",3,"",1)}
   for(const p of[...svg.children])if(!vus.has(p.dataset.k))p.remove();
   for(const[k,e]of mots)if(!lus.has(k)){e.remove();mots.delete(k)}
-  vue();
+  vueB();
 }
-function vue(){const v=D.vue;monde.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.z})`;scene.style.backgroundPosition=`${v.x}px ${v.y}px`;scene.style.backgroundSize=`${26*v.z}px ${26*v.z}px`;
+function vue(){if(seul)positions();else vueB()}
+function vueB(){const v=D.vue;monde.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.z})`;scene.style.backgroundPosition=`${v.x}px ${v.y}px`;scene.style.backgroundSize=`${26*v.z}px ${26*v.z}px`;
   const o=$("outils");o.style.display=sel&&vis.has(sel)&&!edition?"flex":"none";placeDoc();placeTrait()}
 function boutons(){
   $("annuler").disabled=!passe.length;$("retablir").disabled=!futur.length;$("auto").setAttribute("aria-pressed",!!D.auto);
-  $("seul").setAttribute("aria-pressed",seul);const f=$("fil"),but=seul?ici===D.racine?null:ici:D.focus;if(!but){f.style.display="none"}else{f.style.display="flex";f.replaceChildren();
+  $("seul").setAttribute("aria-pressed",seul);const f=$("fil");if(seul){const sl=f.scrollLeft;f.replaceChildren();f.style.display=etroit()?"flex":"none";if(etroit())for(const{id}of base)if(contenu(id).length){const x=document.createElement("button");x.textContent=(N(id).t||"").split(/[,(&]| purs/)[0].trim();x.className=chemin[0]===id?"on":"";x.style.setProperty("--c",coul.get(id));x.onclick=()=>{va(id);D.vue.y=0;D.vue.y=66-(pos.get(id).y-els.get(id).offsetHeight/2)*D.vue.z;vue()};f.append(x)}f.scrollLeft=sl}else if(!D.focus){f.style.display="none"}else{f.style.display="flex";f.replaceChildren();
     const b=(t,fn,c)=>{const x=document.createElement("button");x.textContent=t;x.onclick=fn;if(c)x.className=c;f.append(x)};
-    chaine(but).forEach(i=>{b(N(i).t,()=>seul?va(i):isole(i===D.racine?null:i));f.append("›")});const s=document.createElement("strong");s.textContent=N(but).t;f.append(s);if(seul){b("← Retour",()=>va(dessus(ici)),"sortir");f.scrollLeft=1e5}else b("Revoir toute la carte",()=>isole(null),"sortir")}
+    chaine(D.focus).forEach(i=>{b(N(i).t,()=>isole(i===D.racine?null:i));f.append("›")});const s=document.createElement("strong");s.textContent=N(D.focus).t;f.append(s);b("Revoir toute la carte",()=>isole(null),"sortir")}
   $("outils").querySelector('[data-o=inserer]').style.display=sel&&N(sel)&&N(sel).p?"":"none";$("outils").querySelector('[data-o=suppr]').style.display=sel===D.racine?"none":"";$("outils").querySelector('[data-o=isoler]').style.display=sel===D.racine||sel===D.focus?"none":""}
 
 /* ---------- mots écrits sur les traits ---------- */
@@ -400,11 +451,11 @@ $("tLibre").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter
 
 /* ---------- actions ---------- */
 function choisit(id){if(sel===id)return;sel=id;cle=null;rendu();if(ouvert)fiche()}
-function ajoute(p,dx,dy,t=""){const id=uid();avant();D.nodes[id]={id,p,t,dx,dy};if(p){if(seul){const k=kids(p),d=k[k.length-1];D.nodes[id].dx=(d&&Math.sign(d.dx)||cote(p))*240;D.nodes[id].dy=d&&dy>=d.dy?d.dy+85:dy;ici=p}else N(p).f=false}else aPart.add(id);sel=id;apres();edite(id,true);return id}
+function ajoute(p,dx,dy,t=""){const id=uid();avant();D.nodes[id]={id,p,t,dx,dy};if(p){if(seul){const k=kids(p),d=k[k.length-1];D.nodes[id].dx=(d&&Math.sign(d.dx)||cote(p))*240;D.nodes[id].dy=d&&dy>=d.dy?d.dy+85:dy;ici=p}else N(p).f=false}else aPart.add(id);sel=id;lu=null;apres();if(seul)montre(id);edite(id,true);return id}
 function enfantAuto(p){const k=kids(p),der=k[k.length-1],n=N(p),cote=der?Math.sign(der.dx)||1:n.p?Math.sign(n.dx)||1:1;ajoute(p,cote*Math.max(240,der?Math.abs(der.dx):0),der?der.dy+85:0)}
-function apres(){if(D.auto&&!seul){rendu();aligne()}rendu();if(ouvert)fiche();sauve()}
-function supprime(id){if(!id||id===D.racine)return;avant();const l=branche(id),p=N(id).p;l.forEach(i=>delete D.nodes[i]);D.liens=D.liens.filter(x=>!l.includes(x[0])&&!l.includes(x[1]));sel=p;if(l.includes(D.focus))D.focus=null;if(l.includes(ici))ici=p||D.racine;apres();avis(l.length>1?`Branche supprimée (${l.length} bulles).`:"Bulle supprimée.","Annuler",annule,l.length>1?[["Garder les sous-bulles",()=>{annule();retireSeule(id)}]]:[])}
-function plie(id,v){if(!kids(id).length)return;if(seul){if(id===ici){if(v===undefined)va(dessus(id))}else if(ouvrable(id))entre1(id);return}const n=N(id);n.f=v===undefined?!n.f:v;if(!D.auto){rendu();aligne()}apres()}
+function apres(){if(seul&&sel&&N(sel)){calcule();if(!vis.has(sel))ici=dessus(sel)}if(D.auto&&!seul){rendu();aligne()}rendu();if(ouvert)fiche();sauve()}
+function supprime(id){if(!id||id===D.racine)return;avant();const l=branche(id),p=N(id).p;l.forEach(i=>delete D.nodes[i]);D.liens=D.liens.filter(x=>!l.includes(x[0])&&!l.includes(x[1]));sel=p;if(l.includes(D.focus))D.focus=null;if(l.includes(ici))ici=p;apres();avis(l.length>1?`Branche supprimée (${l.length} bulles).`:"Bulle supprimée.","Annuler",annule,l.length>1?[["Garder les sous-bulles",()=>{annule();retireSeule(id)}]]:[])}
+function plie(id,v){if(!kids(id).length)return;if(seul){if(ouvrable(id))va(id);else if(chemin.includes(id)&&v===undefined)remonte(id);return}const n=N(id);n.f=v===undefined?!n.f:v;if(!D.auto){rendu();aligne()}apres()}
 /* l’étape suivante se place juste après les détails visibles de l’étape */
 function recale(id){const su=kids(id).find(k=>k.suite);if(!su)return;const a=pos.get(id),s=Math.sign(su.dx)||cote(id)||1,sb=new Set(branche(su.id));let R=els.get(id).offsetWidth/2;
   for(const j of branche(id)){if(j===id||sb.has(j)||!vis.has(j))continue;R=Math.max(R,s*(pos.get(j).x-a.x)+els.get(j).offsetWidth/2)}su.dx=s*(R+64+els.get(su.id).offsetWidth/2);su.dy=0;index()}
@@ -453,12 +504,11 @@ function aligne(top=D.focus||D.racine){
     if(su){pose(su.id,ouverts(su.id),s);const R=Math.max(t(i).w/2,...d.map(c=>Math.abs(c.dx)+droite(c.id)));su.dx=s*(R+L+t(su.id).w/2);su.dy=0}};
   const k=ouverts(top);if(top===D.racine||!N(top).p){pose(top,k.filter(c=>c.dx>=0),1);pose(top,k.filter(c=>c.dx<0),-1)}else pose(top,k,cote(top));index()}
 function range(){if(seul){cadre();return}avant();aligne();rendu();cadre();sauve()}
-function revele(id){if(seul){const o=kids(id).some(k=>!k.suite)||!N(id).suite&&kids(id).length?id:dessus(id);va(o);sel=id;rendu();if(ouvert)fiche();return}if(D.focus&&!branche(D.focus).includes(id)&&!chaine(D.focus).includes(id))D.focus=null;chaine(id).forEach(i=>N(i).f=false);sel=id;apres();centre(id)}
+function revele(id){if(seul){sel=id;va(contenu(id).length?id:dessus(id));sel=id;rendu();montre(id);if(ouvert)fiche();return}if(D.focus&&!branche(D.focus).includes(id)&&!chaine(D.focus).includes(id))D.focus=null;chaine(id).forEach(i=>N(i).f=false);sel=id;apres();centre(id)}
 function centre(id){const p=pos.get(id),v=D.vue;v.z=Math.max(v.z,.8);v.x=scene.clientWidth/2-p.x*v.z;v.y=scene.clientHeight/2-p.y*v.z;vue()}
-function cadre(tout){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of vis){const p=pos.get(i),e=els.get(i),w=e.offsetWidth/2,h=e.offsetHeight/2;a=Math.min(a,p.x-w);c=Math.max(c,p.x+w);b=Math.min(b,p.y-h);d=Math.max(d,p.y+h)}
-  if(seul){const W=scene.clientWidth,H=scene.clientHeight,l=(W-MARGE.x)/(c-a),z=Math.max(.12,tout?0:Math.min(lisible(),l),Math.min(1.4,l,(H-MARGE.y)/(d-b)));D.vue={z,x:W/2-(a+c)/2*z,y:Math.max(66-b*z,H/2-(b+d)/2*z)};if((d-b)*z<H-MARGE.y)D.vue.y=Math.min(D.vue.y,66-b*z+(H-MARGE.y-(d-b)*z)*.3);vue();return}
+function cadre(){if(seul){D.vue.x=D.vue.y=yBase=0;hauts.clear();rendu();return}let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of vis){const p=pos.get(i),e=els.get(i),w=e.offsetWidth/2,h=e.offsetHeight/2;a=Math.min(a,p.x-w);c=Math.max(c,p.x+w);b=Math.min(b,p.y-h);d=Math.max(d,p.y+h)}
   const W=scene.clientWidth,H=scene.clientHeight,z=Math.min(1.15,(W-110)/(c-a),(H-130)/(d-b));D.vue={z:Math.max(.12,z),x:0,y:0};D.vue.x=W/2-(a+c)/2*D.vue.z;D.vue.y=H/2-(b+d)/2*D.vue.z+8;vue()}
-function zoome(f,x=scene.clientWidth/2,y=scene.clientHeight/2){const v=D.vue,z=Math.min(2.5,Math.max(.12,v.z*f));v.x=x-(x-v.x)*z/v.z;v.y=y-(y-v.y)*z/v.z;v.z=z;vue();sauveVue()}
+function zoome(f,x=scene.clientWidth/2,y=scene.clientHeight/2){if(seul){memo.zoomBase=Math.min(1.6,Math.max(.6,zs()*f));hauts.clear();rendu();return}const v=D.vue,z=Math.min(2.5,Math.max(.12,v.z*f));v.x=x-(x-v.x)*z/v.z;v.y=y-(y-v.y)*z/v.z;v.z=z;vue();sauve()}
 
 /* ---------- nom de la bulle, écrit sur place ---------- */
 function edite(id,neuve){finEdition();const e=els.get(id);if(!e)return;edition=id;const t=e.firstChild;e.classList.add("edite");t.contentEditable="plaintext-only";t.dataset.neuve=neuve?1:"";t.focus();getSelection().selectAllChildren(t);vue()}
@@ -470,9 +520,9 @@ monde.addEventListener("focusout",e=>{if(edition&&e.target.classList.contains("t
 
 /* ---------- souris ---------- */
 const pt=e=>{const r=scene.getBoundingClientRect(),v=D.vue;return{x:(e.clientX-r.left-v.x)/v.z,y:(e.clientY-r.top-v.y)/v.z}};
-function sous(p,sauf){for(const i of[...vis].reverse()){if(sauf.has(i))continue;const q=pos.get(i),e=els.get(i);if(Math.abs(p.x-q.x)<e.offsetWidth/2&&Math.abs(p.y-q.y)<e.offsetHeight/2)return i}return null}
+function sous(p,sauf){for(const i of seul?[...base.map(b=>b.id),...vis]:[...vis].reverse()){if(sauf.has(i))continue;const q=pos.get(i),e=els.get(i);if(Math.abs(p.x-q.x)<e.offsetWidth/2&&Math.abs(p.y-q.y)<e.offsetHeight/2)return i}return null}
 /* trait le plus proche du point, à « marge » pixels d’écran près */
-function traitSous(p,marge){let m=marge/D.vue.z,t=null;for(const c of svg.children){const L=c.getTotalLength(),n=Math.max(8,Math.ceil(L/12));for(let i=0;i<=n;i++){const q=c.getPointAtLength(L*i/n),d=Math.hypot(q.x-p.x,q.y-p.y);if(seul&&rails.has(c.dataset.k)&&Math.abs(q.y-pos.get(c.dataset.k).y)>5)continue;if(d<m){m=d;t=c}}}return t}
+function traitSous(p,marge){let m=marge/D.vue.z,t=null;for(const c of seul?[...svg.children,...svgB.children]:svg.children){const L=c.getTotalLength(),n=Math.max(8,Math.ceil(L/12));for(let i=0;i<=n;i++){const q=c.getPointAtLength(L*i/n),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<m){m=d;t=c}}}return t}
 function coupe(k){const n=N(k);
   if(n&&n.p){const p=pos.get(k);applique(()=>{n.p=null;n.dx=p.x;n.dy=p.y;delete n.ci;delete n.r;delete n.rs;delete n.suite;aPart.add(k);sel=k},`Trait supprimé. « ${n.t} » est maintenant à part.`)}
   else{const l=D.liens.find(l=>"l"+l[0]+l[1]===k);if(l)applique(()=>{D.liens=D.liens.filter(x=>x!==l)},"Lien en pointillés supprimé.")}}
@@ -483,34 +533,36 @@ const ecart=()=>{const[a,b]=[...doigts.values()],r=scene.getBoundingClientRect()
 scene.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"||e.target.closest("#outils,#fil,#avis,#zoom,#aide,#doc,#trait,#demande"))return;if(e.isPrimary)doigts.clear();doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(doigts.size===2){e.stopImmediatePropagation();e.preventDefault();if(geste)lache(e,true);clic.id=null;scene.setPointerCapture(e.pointerId);pince={...ecart(),vx:D.vue.x,vy:D.vue.y,vz:D.vue.z};scene.classList.add("vif")}else if(doigts.size>2||pince)e.stopImmediatePropagation()},true);
 scene.addEventListener("pointermove",e=>{if(!doigts.has(e.pointerId))return;doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!pince)return;e.stopImmediatePropagation();if(doigts.size!==2)return;
+  if(seul){const n=ecart(),z=Math.min(1.6,Math.max(.6,pince.vz*n.d/pince.d));if(Math.abs(z-zs())>.03){memo.zoomBase=z;hauts.clear();rendu()}return}
   const n=ecart(),z=Math.min(2.5,Math.max(.12,pince.vz*n.d/pince.d));D.vue={z,x:n.x-(pince.x-pince.vx)*z/pince.vz,y:n.y-(pince.y-pince.vy)*z/pince.vz};vue()},true);
 for(const t of["pointerup","pointercancel"])scene.addEventListener(t,e=>{if(!doigts.delete(e.pointerId)||!pince)return;e.stopImmediatePropagation();if(!doigts.size){pince=null;scene.classList.remove("vif");sauveVue()}},true);
 scene.addEventListener("pointerdown",e=>{
   if(e.button!==0||e.target.closest("#outils,#fil,#avis,#zoom,#aide,#doc,#trait,#demande,.pli,.gdoc"))return;
   const b=e.target.closest(".bulle");if(b&&edition===b.dataset.id)return;
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();finEdition();e.preventDefault();
-  fermeTrait();const p=pt(e);geste={mot:e.target.closest(".mot")?.dataset.k,x:e.clientX,y:e.clientY,pt:p,doigt:e.pointerType==="touch",bouge:false,type:!b||!els.has(b.dataset.id)?"fond":e.target.closest(".plus")?"tire":"bulle",id:b&&b.dataset.id,vx:D.vue.x,vy:D.vue.y};
+  fermeTrait();const p=pt(e);cancelAnimationFrame(elan);geste={t:Date.now(),yb:yBase,surB:seul&&!etroit()&&(e.clientX-scene.getBoundingClientRect().left)<LB*D.vue.z,wx:0,wy:0,tv:0,mot:e.target.closest(".mot")?.dataset.k,x:e.clientX,y:e.clientY,pt:p,doigt:e.pointerType==="touch",bouge:false,type:!b||!els.has(b.dataset.id)?"fond":e.target.closest(".plus")?"tire":"bulle",id:b&&b.dataset.id,vx:D.vue.x,vy:D.vue.y};
   if(geste.type==="tire")geste.cote=e.target.classList.contains("g")?-1:1;
   if(geste.type==="bulle"){const n=N(geste.id);if(!n){geste=null;return}geste.dx=n.dx;geste.dy=n.dy;geste.sub=new Set(branche(n.id))}
   scene.setPointerCapture(e.pointerId)});
 scene.addEventListener("pointermove",e=>{
-  if(!geste)return;const g=geste,mx=e.clientX-g.x,my=e.clientY-g.y;if(!g.bouge){if(Math.hypot(mx,my)<5)return;g.bouge=true;scene.classList.add("vif");if(g.type==="fond")scene.classList.add("pan");if(g.type==="bulle"){avant();if(sel!==g.id){sel=g.id;rendu()}}}
-  if(g.type==="fond"){D.vue.x=g.vx+mx;D.vue.y=g.vy+my;vue();return}
+  if(!geste)return;const g=geste,mx=e.clientX-g.x,my=e.clientY-g.y;if(!g.bouge){if(Math.hypot(mx,my)<(g.doigt?9:5))return;if(seul&&g.type==="bulle"&&(g.doigt&&Date.now()-g.t<380||g.id===D.racine))g.type="fond";g.bouge=true;scene.classList.add("vif");if(g.type==="fond")scene.classList.add("pan");if(g.type==="bulle"){avant();if(sel!==g.id){sel=g.id;rendu()}}}
+  if(g.type==="fond"){if(seul){const t=Date.now();if(g.tv){g.wx=(e.clientX-g.lx)*16/Math.max(8,t-g.tv);g.wy=(e.clientY-g.ly)*16/Math.max(8,t-g.tv)}g.tv=t;g.lx=e.clientX;g.ly=e.clientY;if(g.surB)yBase=g.yb+my/D.vue.z;else{D.vue.x=g.vx+mx;D.vue.y=g.vy+my}vue();return}D.vue.x=g.vx+mx;D.vue.y=g.vy+my;vue();return}
   g.pt=pt(e);let c;
-  if(g.type==="bulle"&&seul){if(!g.base)g.base=new Map([...g.sub].filter(i=>pos.has(i)).map(i=>[i,pos.get(i)]));for(const[i,p]of g.base)pos.set(i,{x:p.x+mx/D.vue.z,y:p.y+my/D.vue.z});c=g.id===ici?null:sous(g.pt,g.sub)}
+  if(g.type==="bulle"&&seul){if(!g.base)g.base=new Map([...g.sub].filter(i=>pos.has(i)).map(i=>[i,pos.get(i)]));for(const[i,p]of g.base)pos.set(i,{x:p.x+mx/D.vue.z,y:p.y+my/D.vue.z});c=sous(g.pt,g.sub);els.get(g.id).style.zIndex=9}
   else if(g.type==="bulle"){const n=N(g.id);n.dx=g.dx+mx/D.vue.z;n.dy=g.dy+my/D.vue.z;c=n.id===D.racine?null:sous(g.pt,g.sub);calcule()}else c=sous(g.pt,new Set([g.id]));
   if(c!==g.cible){if(g.cible)els.get(g.cible)?.classList.remove("cible");if(c)els.get(c).classList.add("cible");g.cible=c}
   positions()});
 function lache(e,annule){
   if(!geste)return;const g=geste;geste=null;scene.classList.remove("vif","pan");if(g.cible)els.get(g.cible)?.classList.remove("cible");
-  if(g.type==="fond"){if(g.bouge){sauveVue();return}if(annule)return;const dbl=clic.id==="fond"&&Date.now()-clic.t<400;clic={id:"fond",t:Date.now()};
+  if(g.type==="fond"){if(g.bouge){if(seul&&g.doigt&&!annule&&Date.now()-g.tv<60)lance(etroit()?0:g.wx,g.wy);sauveVue();return}if(annule)return;const dbl=clic.id==="fond"&&Date.now()-clic.t<400;clic={id:"fond",t:Date.now()};
     const proche=g.mot?null:traitSous(g.pt,g.doigt?22:10),tr=g.mot||proche&&proche.dataset.k;
     if(dbl){clic.id=null;if(tr)coupe(tr);else ajoute(null,g.pt.x,g.pt.y);return}
-    if(sel){sel=null;rendu()}if(tr){const l=svg.querySelector(`[data-k="${tr}"]`);if(l){l.classList.add("vise");setTimeout(()=>l.classList.remove("vise"),1200)}tTrait=setTimeout(()=>montreTrait(tr),420)}return}
+    if(sel){sel=null;rendu()}if(tr){const l=svg.querySelector(`[data-k="${tr}"]`)||svgB.querySelector(`[data-k="${tr}"]`);if(l){l.classList.add("vise");setTimeout(()=>l.classList.remove("vise"),1200)}tTrait=setTimeout(()=>montreTrait(tr),420)}return}
   if(g.type==="tire"){if(annule){positions();return}
     if(!g.bouge){sel=g.id;const k=kids(g.id).filter(c=>Math.sign(c.dx)===g.cote),d=k[k.length-1];ajoute(g.id,d?d.dx:g.cote*240,d?d.dy+85:0)}
     else if(g.cible){connecte(g.id,g.cible);positions()}else{const a=pos.get(g.id);ajoute(g.id,g.pt.x-a.x,g.pt.y-a.y)}return}
-  if(g.bouge&&seul&&(annule||!g.cible||g.cible===N(g.id).p)){const n=N(g.id),p=pos.get(g.id);if(!annule&&!n.p&&aPart.has(n.id)){n.dx=p.x;n.dy=p.y;apres()}else{passe.pop();rendu()}return}
+  if(seul&&els.get(g.id))els.get(g.id).style.zIndex="";
+  if(g.bouge&&seul&&(annule||!g.cible||g.cible===N(g.id).p)){passe.pop();rendu();return}
   if(g.bouge){const n=N(g.id);if(annule){n.dx=g.dx;n.dy=g.dy;passe.pop()}
     else if(g.cible&&g.cible===n.p){n.dx=g.dx;n.dy=g.dy;passe.pop()}
     else if(g.cible){const t=N(g.cible).t;n.dx=g.dx;n.dy=g.dy;const a=pos.get(g.id);rattache(g.id,g.cible);avis(`Rangée sous « ${t} ».`,"Annuler",()=>retour(passe,futur))}
@@ -518,10 +570,10 @@ function lache(e,annule){
     apres();return}
   if(annule)return;
   const dbl=clic.id===g.id&&Date.now()-clic.t<400;clic={id:g.id,t:Date.now()};
-  if(seul){clearTimeout(tOuvre);if(dbl){clic.id=null;if(ouvrable(g.id))va(g.id);else{sel=g.id;rendu()}ouvreFiche()}else{choisit(g.id);if(ouvrable(g.id))tOuvre=setTimeout(()=>{if(N(g.id)&&sel===g.id&&!edition&&!geste)entre1(g.id)},300)}return}
+  if(seul){clearTimeout(tOuvre);if(dbl){clic.id=null;lu=null;if(ouvrable(g.id))va(g.id);else{sel=g.id;rendu()}ouvreFiche()}else if(etroit()){if(!ouvrable(g.id)&&!chemin.includes(g.id))touche(g.id);else tOuvre=setTimeout(()=>{if(!edition&&!geste)touche(g.id)},220)}else touche(g.id);return}
   if(dbl){clic.id=null;sel=g.id;if(N(g.id).f&&kids(g.id).length)plie(g.id,false);else rendu();ouvreFiche()}else choisit(g.id)}
 scene.addEventListener("pointerup",e=>lache(e,false));scene.addEventListener("pointercancel",e=>lache(e,true));
-scene.addEventListener("wheel",e=>{if(e.target.closest("#aide,#doc,#trait,#demande"))return;e.preventDefault();const r=scene.getBoundingClientRect();zoome(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0016),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+scene.addEventListener("wheel",e=>{if(e.target.closest("#aide,#doc,#trait,#demande"))return;e.preventDefault();const r=scene.getBoundingClientRect();if(seul&&!e.ctrlKey){const u=e.deltaMode===1?33:1,dx=(e.shiftKey?e.deltaY:e.deltaX)*u,dy=(e.shiftKey?0:e.deltaY)*u;glisse(-dx,-dy,!etroit()&&e.clientX-r.left<LB*D.vue.z);return}zoome(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0016),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 monde.addEventListener("click",e=>{const g=e.target.closest(".gdoc");if(g){if(e.detail<2)demande(g.closest(".bulle").dataset.id);return}const p=e.target.closest(".pli");if(p){const id=p.parentElement.dataset.id;clearTimeout(tOuvre);sel=id;plie(id)}});
 $("outils").addEventListener("click",e=>{clearTimeout(tOuvre);const o=e.target.dataset.o;if(o==="fiche")ouvreFiche();if(o==="interroger")demande(sel);if(o==="doc"){if(docDe===sel)fermeDoc();else montreDoc(sel)}if(o==="isoler")isole(sel);if(o==="nom")edite(sel);if(o==="inserer")insereAvant(sel);if(o==="suppr")supprime(sel)});
 
@@ -537,11 +589,11 @@ addEventListener("keydown",e=>{
   if(c&&(k==="y"||k==="z")){e.preventDefault();retour(futur,passe);return}
   if(c||a&&a.tagName==="BUTTON"&&(e.key==="Enter"||e.key===" "||e.key==="Tab")||!sel||!N(sel))return;
   if(e.key==="Tab"){e.preventDefault();enfantAuto(sel)}
-  else if(e.key==="Enter"){e.preventDefault();N(sel).p&&sel!==(seul?ici:D.focus)?voisine():enfantAuto(sel)}
+  else if(e.key==="Enter"){e.preventDefault();N(sel).p&&(seul||sel!==D.focus)?voisine():enfantAuto(sel)}
   else if(e.key==="F2"){e.preventDefault();edite(sel)}
   else if(e.key===" "){e.preventDefault();plie(sel)}
   else if(e.key==="Delete")supprime(sel);
-  else if(e.key==="Escape"){if(seul&&ici!==D.racine)va(dessus(ici));else{sel=null;rendu()}}
+  else if(e.key==="Escape"){if(seul&&chemin.length)remonte(chemin[chemin.length-1]);else{sel=null;rendu()}}
 });
 function voisine(){const n=N(sel),l=kids(n.p).filter(k=>Math.sign(k.dx)===Math.sign(n.dx)),s=l[l.indexOf(n)+1];ajoute(n.p,n.dx,s?(n.dy+s.dy)/2:n.dy+85)}
 
@@ -592,8 +644,8 @@ function placeDoc(){const d=$("doc"),e=docDe&&docDe===sel&&!edition&&vis.has(doc
 /* décale la vue si la fiche cache la bulle ou ses sous-bulles */
 function degage(id){const v=D.vue,l=[id,...kids(id).map(k=>k.id).filter(i=>vis.has(i))],W=scene.clientWidth,b=i=>{const x=pos.get(i).x*v.z+v.x,w=els.get(i).offsetWidth*v.z/2;return[x-w,x+w]};
   const d=Math.max(...l.map(i=>b(i)[1]))+30-W;if(d>0)v.x-=Math.max(0,Math.min(d,b(id)[0]-30));vue();sauveVue()}
-function ouvreFiche(){ouvert=true;document.body.classList.add("ouvert");fiche();if(seul){rendu();cadre()}else degage(sel)}
-function ferme(){ouvert=false;affiche=null;document.body.classList.remove("ouvert");if(seul&&D){rendu();cadre()}else vue()}
+function ouvreFiche(){ouvert=true;document.body.classList.add("ouvert");fiche();if(seul){hauts.clear();rendu();D.vue.x=-1e6;vue();montre(sel)}else degage(sel)}
+function ferme(){ouvert=false;affiche=null;document.body.classList.remove("ouvert");if(seul&&D){hauts.clear();rendu()}else vue()}
 $("fermer").onclick=ferme;
 const saisie=(id,fn)=>$(id).addEventListener("input",()=>{if(!N(sel))return;avant(id+sel);fn(N(sel),$(id));rendu();sauve()});
 saisie("fTitre",(n,e)=>{n.t=e.value.replace(/\n/g," ");haut()});saisie("fExp",(n,e)=>n.exp=propre(e.innerHTML));saisie("fNote",(n,e)=>n.note=propre(e.innerHTML));saisie("fSrc",(n,e)=>{n.src=e.value;sources()});
@@ -684,18 +736,18 @@ $("dCleV").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"
 let tAvis;function avis(t,b,fn,plus=[]){const a=$("avis"),s=document.createElement("span");s.textContent=t;a.replaceChildren(s);a.classList.toggle("long",t.length>110);for(const[l,f]of b?[...plus,[b,fn]]:[]){const x=document.createElement("button");x.textContent=l;x.onclick=()=>{a.style.display="none";f()};a.append(x)}a.style.display="flex";clearTimeout(tAvis);tAvis=setTimeout(()=>a.style.display="none",plus.length?14000:b?7000:3500)}
 $("annuler").onclick=()=>retour(passe,futur);$("retablir").onclick=()=>retour(futur,passe);$("ranger").onclick=range;$("libre").onclick=bulleLibre;
 $("auto").onclick=()=>{avant();D.auto=!D.auto;apres();if(D.auto)cadre()};
-$("seul").onclick=()=>{finEdition();seul=!seul;memo.seul=seul?"1":"0";if(seul){va(sel&&N(sel)?ouvrable(sel)?sel:sel===ici?ici:dessus(sel):D.racine);avis("Une branche à la fois : cliquez sur une bulle pour l’ouvrir.")}else{D.focus=null;rendu();aligne();rendu();cadre();avis("Toute la carte est affichée.")}};
+$("seul").onclick=()=>{finEdition();seul=!seul;memo.base=seul?"1":"0";hauts.clear();if(seul){ici=sel;rendu();D.vue.x=-1e6;vue();avis("La base reste fixe, une seule branche s’ouvre à la fois.")}else{D.focus=null;for(const e of els.values())e.style.transition="";rendu();aligne();rendu();cadre();avis("Grande carte libre.")}};
 const tous=v=>{for(const i of branche(D.focus||D.racine))if(kids(i).length)N(i).f=v;if(!D.auto){rendu();aligne()}apres();cadre()};
 $("toutPlier").onclick=()=>tous(true);$("toutDeplier").onclick=()=>tous(false);
 $("filtre").onchange=e=>{filtre=e.target.value;rendu()};
-$("zp").onclick=()=>zoome(1.25);$("zm").onclick=()=>zoome(.8);$("zt").onclick=()=>{cadre(true);sauveVue()};
+$("zp").onclick=()=>zoome(1.25);$("zm").onclick=()=>zoome(.8);$("zt").onclick=()=>{if(seul)memo.zoomBase=1;cadre();sauveVue()};
 $("voirAide").onclick=()=>{const a=$("aide");a.hidden=!a.hidden};$("okAide").onclick=()=>{$("aide").hidden=true;memo.aide=1};if(memo.aide)$("aide").hidden=true;
 const plat=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let rQ="",rI=0;
 $("recherche").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";e.target.blur()}if(e.key!=="Enter")return;const q=plat(e.target.value.trim());if(!q)return;const l=Object.values(D.nodes).filter(n=>plat([n.t,texteBrut(n.exp),texteBrut(n.note),n.src].join(" ")).includes(q)).sort((a,b)=>plat(b.t).includes(q)-plat(a.t).includes(q));
   if(!l.length){avis("Aucune bulle ne contient ce texte.");return}rI=q===rQ?(rI+1)%l.length:0;rQ=q;revele(l[rI].id);avis(`Résultat ${rI+1} sur ${l.length}.`+(l.length>1?" Entrée pour le suivant.":""))});
 const ech=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("copier").onclick=async()=>{let h="",t="";const liste1=(id,p)=>{const n=N(id),g=Math.min(6,p+1),i=[n.m!=null?fmt(n.m):"",n.nat?NAT[n.nat]:"",...(n.lev||[]).map(l=>LEV[l]),n.p&&n.r?(n.rs?`« ${N(n.p).t} » ${n.r} cette bulle`:`${n.r} « ${N(n.p).t} »`):""].filter(Boolean).join(" · ");h+=`<h${g}>${ech(n.t)}</h${g}>`+(i?`<p><b>${ech(i)}</b></p>`:"")+(n.exp||"")+(texteBrut(n.note)?`<p><i>Mes notes</i></p>${n.note}`:"")+(n.gdoc?`<p><a href="${ech(n.gdoc)}">Google Doc</a></p>`:"")+(n.src?`<p>Sources : ${ech(n.src)}</p>`:"");
-    t+="  ".repeat(p)+"- "+n.t+(i?` (${i})`:"")+"\n";kids(id).forEach(k=>liste1(k.id,p+1))};const br=seul?ici===D.racine?null:ici:D.focus;if(br)liste1(br,0);else Object.values(D.nodes).filter(n=>!n.p).forEach(n=>liste1(n.id,0));
+    t+="  ".repeat(p)+"- "+n.t+(i?` (${i})`:"")+"\n";kids(id).forEach(k=>liste1(k.id,p+1))};const br=seul?chemin[chemin.length-1]:D.focus;if(br)liste1(br,0);else Object.values(D.nodes).filter(n=>!n.p).forEach(n=>liste1(n.id,0));
   try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([t],{type:"text/plain"})})]);avis(br?"Plan de la branche copié. Collez-le dans Word.":"Plan copié. Collez-le dans Word.")}catch{avis("La copie a échoué. Cliquez dans la carte puis réessayez.")}};
 
 /* ---------- enregistrement ---------- */
@@ -719,7 +771,7 @@ async function charge(n){
   if(!d.nodes||!d.nodes[d.racine])throw Error("format");
   D=d;D.liens=D.liens||[];for(const i in D.nodes)if(D.nodes[i].p&&!D.nodes[D.nodes[i].p])D.nodes[i].p=D.racine;
   passe=[];futur=[];sel=null;edition=null;fermeTrait();ferme0();memo.derniere=n;document.title=D.titre||n;$("choixCarte").value=n;
-  const v=D.vue;D.vue=v||{x:0,y:0,z:1};if(seul){const i=memo["ici:"+n];ici=i&&N(i)?i:D.racine;vusAvant=new Set()}rendu();if(!v||seul)cadre();else{/* la fenêtre a pu changer de taille */const r=D.focus||D.racine,p=pos.get(r),x=p.x*v.z+v.x,y=p.y*v.z+v.y;if(x<0||y<0||x>scene.clientWidth||y>scene.clientHeight)cadre()}
+  const v=D.vue;D.vue=v||{x:0,y:0,z:1};if(seul){ici=memo["ici:"+n]||null;vusAvant=new Set();hauts.clear();lu=null;D.vue={x:0,y:0,z:zs()};yBase=0}rendu();if(seul){D.vue.x=-1e6;vue()}else if(!v)cadre();else{/* la fenêtre a pu changer de taille */const r=D.focus||D.racine,p=pos.get(r),x=p.x*v.z+v.x,y=p.y*v.z+v.y;if(x<0||y<0||x>scene.clientWidth||y>scene.clientHeight)cadre()}
   etat("Enregistré");if(repris){sauve();avis("Vos dernières modifications ont été récupérées.")}else planifieDrive(1500)}
 /* ---------- miroir dans Google Drive (version en ligne) ---------- */
 let infoDrive=null,tDrive,enDrive=false,faitDrive=null,carteDrive=null;
@@ -759,7 +811,7 @@ else{$("importer").hidden=false;
 $("importer").onclick=()=>$("fichier").click();
 $("fichier").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let d;try{d=JSON.parse(await f.text());if(!d.nodes[d.racine])throw 0}catch{avis("Ce fichier n’est pas une carte mentale.");return}
   const n=f.name.replace(/\.json$/i,"").trim().slice(0,100),q="carte?nom="+encodeURIComponent(n);finEdition();await envoie();if(sale||enCours){avis("Attendez la fin de l’enregistrement, puis réessayez.");return}
-  const met=async v=>{etat("Importation…");try{const r=await api("PUT",q,{body:JSON.stringify(d),headers:{"X-Rev":v}});if(r.status===409){etat("Enregistré");avis(`La carte « ${n} » existe déjà ici.`,"La remplacer",async()=>{try{met(await(await api("REV",q)).text())}catch{etat("Importation impossible",true)}});return}if(!r.ok)throw 0;delete memo["secours:"+n];await liste();await charge(n);avis("Carte importée.")}catch{etat("Importation impossible",true)}};met("nouveau")};addEventListener("resize",()=>{if(!D)return;if(seul&&!edition&&!$("demande").contains(document.activeElement)){rendu();cadre()}else vue()});
+  const met=async v=>{etat("Importation…");try{const r=await api("PUT",q,{body:JSON.stringify(d),headers:{"X-Rev":v}});if(r.status===409){etat("Enregistré");avis(`La carte « ${n} » existe déjà ici.`,"La remplacer",async()=>{try{met(await(await api("REV",q)).text())}catch{etat("Importation impossible",true)}});return}if(!r.ok)throw 0;delete memo["secours:"+n];await liste();await charge(n);avis("Carte importée.")}catch{etat("Importation impossible",true)}};met("nouveau")};addEventListener("resize",()=>{if(!D)return;if(seul&&!edition){hauts.clear();rendu();D.vue.x=-1e6;vue()}else vue()});
 (async()=>{try{const l=await liste();let n=l.includes(memo.derniere)?memo.derniere:l.includes("Commande publique")?"Commande publique":l[0];
   if(!n){n="Commande publique";await api("PUT","carte?nom="+encodeURIComponent(n),{body:JSON.stringify(vierge(n)),headers:{"X-Rev":"nouveau"}});await liste()}await charge(n)}catch(e){etat(enLigne?"Impossible de lire la carte : rechargez la page":"Impossible de lire la carte : fermez puis rouvrez le programme",true);console.error(e)}})();
 </script>
